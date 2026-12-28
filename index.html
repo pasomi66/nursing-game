@@ -120,13 +120,13 @@ details[open] summary{margin-bottom:6px}
  </section>
 </div>
 </div>
-<div class="bottom-bar"><div id="saveLabel">セーブはこの端末に自動保存。<br>※ 架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.2</div><button class="minor" id="reset">最初からやり直す</button></div>
+<div class="bottom-bar"><div id="saveLabel">セーブはこの端末に自動保存。<br>※ 架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.3</div><button class="minor" id="reset">最初からやり直す</button></div>
 <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button id="resetYes">やり直す</button><button id="resetNo">キャンセル</button></div>
 </main>
 <script>
 "use strict";
 const C={
- wage:6000,overtime:2000,cost:3500,party:10000,partyRecovery:40,weekendPartyRecovery:44,baseStress:10,balance:3,startCash:30000,startStress:20,leaveLength:7,paidLeaveMax:3
+ wage:6000,overtime:2000,cost:3500,party:10000,partyRecovery:40,weekendPartyRecovery:44,baseStress:10,baselineVisits:10,overtimeStress:12,balance:4,startCash:30000,startStress:20,leaveLength:7,paidLeaveMax:3
 };
 const patientTypes=[
  ["何度も感謝してくれる",-4,"訪問の最後に丁寧にお礼を言ってくださった。"],
@@ -467,11 +467,15 @@ function makeState(){
  return s;
 }
 function activeNurses(s){return Math.max(1,s.nurses.filter(n=>n.leave===0).length+(s.leave>0?0:1))}
-function workloadStress(visits){return visits?Math.max(1,C.baseStress+(visits-3)*2):0}
+function targetVisitCount(s){
+ const ratio=s.patients.length/activeNurses(s);
+ return Math.max(1,Math.round(C.baselineVisits+(ratio-5.5)*1.2));
+}
+function workloadStress(visits){return visits?Math.max(1,C.baseStress+(visits-C.baselineVisits)*2):0}
 function makeDay(s){
  const active=s.nurses.filter(n=>n.leave===0);
- const target=Math.round(s.patients.length*.60/activeNurses(s))+rand(-1,1);
- let incident=rng()<Math.min(.35,.07+Math.max(0,target-3)*.022+s.stress*.001);
+ const target=targetVisitCount(s)+rand(-1,1);
+ let incident=rng()<Math.min(.35,.07+Math.max(0,target-C.baselineVisits)*.022+s.stress*.001);
  const events=incident?incidentEvents:regularEvents;
  const index=rand(0,events.length-1),event=events[index];
  let visits=s.patients.length?Math.max(1,Math.min(s.patients.length,target+(event[4]||0))):0;
@@ -486,6 +490,12 @@ let state=makeState();
 try{const raw=localStorage.getItem(KEY);if(raw){const q=JSON.parse(raw);if(q?.version===1&&Number.isSafeInteger(q.day)&&q.day>=1&&Number.isFinite(q.cash)&&Array.isArray(q.nurses)&&Array.isArray(q.patients)&&q.today&&Array.isArray(q.history))state=q}}catch{saveOK=false}
 // Keep existing progress, but apply the new stress balance to the saved day.
 if(state.balance!==C.balance){
+ // Older saves used a roughly 3-visit baseline. Rescale the saved day's
+ // workload without discarding its event, people, or pending decision.
+ if((state.balance||0)<4){
+  const oldTarget=Math.round(state.patients.length*.60/activeNurses(state));
+  state.today.visits=state.patients.length?Math.max(1,Math.min(state.patients.length,state.today.visits+targetVisitCount(state)-oldTarget)):0;
+ }
  const nextWorkload=workloadStress(state.today.visits);
  if(Number.isFinite(state.today.workload)&&Number.isFinite(state.today.base)){state.today.base+=nextWorkload-state.today.workload;state.today.workload=nextWorkload;}
  state.balance=C.balance;
@@ -510,7 +520,7 @@ function actions(s){
  {id:"work",label:"休日出勤する",note:"収入は増えるが、休めない一日になる。",cash:C.wage-C.cost,stress:workBase,work:true},
  {id:"party",label:"飲み会に参加する",note:"参加費 "+yen(C.party)+"。仲間との時間で大きくストレスを解消。",cash:-C.party-C.cost,stress:-C.weekendPartyRecovery,work:false}]:
  [{id:"work",label:"定時で帰る",note:"通常勤務。今日予定の訪問をこなす。",cash:C.wage-C.cost,stress:workBase,work:true},
- {id:"overtime",label:"残業する",note:"追加収入 ¥2,000。業務負担が増える。",cash:C.wage+C.overtime-C.cost,stress:workBase+5,work:true},
+ {id:"overtime",label:"残業する",note:"追加収入 ¥2,000。定時勤務よりストレス +"+C.overtimeStress+"。",cash:C.wage+C.overtime-C.cost,stress:workBase+C.overtimeStress,work:true},
  {id:"party",label:"仕事のあと飲み会に行く",note:"参加費 "+yen(C.party)+"。仲間と気分転換。",cash:C.wage-C.party-C.cost,stress:workBase-C.partyRecovery,work:true},
  {id:"paid",label:"有休を取る",note:"今日の業務を休む。通常勤務分の給与あり。",cash:C.wage-C.cost,stress:-16,work:false,disabled:s.paidLeave===0}];
  if(s.stress>=70)basic.push({id:"requestLeave",label:"休職を申し出る",note:"7日間の休養。期間中は収入なし。",cash:-C.cost,stress:-9,work:false});
