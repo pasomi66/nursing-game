@@ -91,7 +91,6 @@ dialog::backdrop{background:#152f36a0}
 .history li{padding:9px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5}.history li:first-child{border-top:0}.history time{display:block;font-size:10px;color:var(--muted);font-weight:650;margin-bottom:2px}.history .incident{color:var(--red)}.history .positive{color:var(--teal)}
 details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-size:13px;font-weight:700;cursor:pointer}details[open] summary{margin-bottom:4px}
 .roster li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:7px 0;font-size:12px}.roster li span{color:var(--muted);text-align:right}.roster li strong{font-size:12px}
-.setting-copy{font-size:13px;line-height:1.65;margin-bottom:14px}
 .minor{font-size:13px;background:#f7ebe7;color:#a24b40;font-weight:700;padding:10px 14px;border-radius:9px}
 .reset-confirm{background:#fff8e9;border:1px solid #e4d5b7;padding:10px 12px;border-radius:10px;margin-top:10px}.reset-confirm p{font-size:13px}.reset-confirm button{border:1px solid var(--line);border-radius:7px;background:white;padding:8px 12px;margin:8px 6px 0 0;min-height:40px}
 @media(min-width:760px){
@@ -146,6 +145,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
    <div class="choices daily" id="choices"></div>
    <p class="choice-help" id="choiceHelp">気分転換の費用・回復は定時勤務（休日は休息）に追加。</p>
   </div>
+  <p id="saveWarning" class="auto-message" role="status" hidden>この環境では自動保存できません。</p>
   <nav class="bottom-nav" aria-label="その他の情報"><button type="button" id="openHistory">勤務日誌</button><button type="button" id="openStation">職場情報</button><button type="button" id="openSettings">設定</button></nav>
  </section>
 </main>
@@ -165,16 +165,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
  <div class="dialog-head"><h2 id="settingsTitle">設定</h2><button type="button" class="close-dialog" data-close="settingsDialog">閉じる</button></div>
  <div class="dialog-body">
-  <p class="setting-copy">通常勤務の収入は1日6,000円、生活費は毎日3,500円です。ストレスが100になるたびに25％で即退職（ゲームオーバー）、75％で休職を選べます。ストレス100未満では休職を選べません。</p>
-  <p class="setting-copy">自動進行は7秒で1日、約7分（最大60日）で一時停止します。平日は選んだ勤務スタイル、休日は休息、イベントは先頭の対応で進みます。蓄積疲労がない自動進行では通常のストレス変動を10％、残業による追加分を3％に抑えます。危険な状況では早めに止まります。画面を離れても復帰時に最大60日分進みます。</p>
-  <p class="setting-copy">自動進行が時間経過や危険な状況で停止すると、蓄積疲労による追加ストレスが発生します。休職するまで毎日 +12ずつ増加（最大 +60）し、休日にも持ち越されます。休職すると蓄積疲労はなくなります。</p>
-  <p class="setting-copy">気分転換は毎日6種類から2種類が登場します。平日は定時勤務後、休日は休息に加えて気分転換します。勤務のボタンは生活費込みの収支とストレスの目安、気分転換のボタンはその費用と回復効果だけを表示します。実際の収支とストレスは定時勤務（休日は休息）、気分転換、勤務中の対応を合算します。</p>
-  <p class="setting-copy">看護スキル・ストレス耐性・コミュ力は毎日それぞれ0.01〜0.99成長します（上限9,999.00）。ゲームの判定には影響しません。</p>
-  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.15</p>
   <button type="button" class="minor" id="reset">最初からやり直す</button>
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
+<!-- v1.16 -->
 <script>
 "use strict";
 const C={
@@ -944,7 +939,7 @@ function render(){
  $("over").hidden=!s.finished;
  $("todayPanel").hidden=s.finished;$("choiceArea").hidden=s.finished;
  if(s.finished){$("overDesc").textContent=s.reason+" 勤続 "+done+"日／所持金 "+yen(s.cash)+"／休職 "+s.leaveCount+"回。"}
- $("saveLabel").firstChild.textContent=saveOK?"セーブはこの端末に自動保存。":"この環境ではセーブできません。";
+ $("saveWarning").hidden=saveOK;
 }
 function openDialog(id){const dialog=$(id);if(!dialog.open)dialog.showModal()}
 function closeDialog(id){const dialog=$(id);if(dialog.open)dialog.close()}
@@ -953,7 +948,7 @@ $("styleOvertime").addEventListener("click",()=>setAutoStyle("overtime"));
 $("autoToggle").addEventListener("click",toggleAuto);
 $("openHistory").addEventListener("click",()=>openDialog("historyDialog"));
 $("openStation").addEventListener("click",()=>openDialog("stationDialog"));
-$("openSettings").addEventListener("click",()=>{if(state.autoEnabled){pauseAuto(state,"設定を開いたため停止しました。");save();renderAuto()}openDialog("settingsDialog")});
+$("openSettings").addEventListener("click",()=>{if(state.autoEnabled){pauseAuto(state,"設定を開いたため停止しました。");save();renderAuto()}$("resetConfirm").hidden=true;openDialog("settingsDialog")});
 for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("click",()=>closeDialog(b.dataset.close));
 $("backChoice").addEventListener("click",()=>{state.pending=null;state.autoReason="";save();render();$("story").scrollTop=0});
 $("reset").addEventListener("click",()=>{$("resetConfirm").hidden=false});
