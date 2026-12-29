@@ -109,6 +109,13 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 @media(max-height:660px){.skill-cell{padding-block:3px}.skill-cell b{font-size:14px}.skill-cell>div{min-height:17px}.auto-bar{margin-bottom:4px}.auto-toggle,.auto-modes button{min-height:30px}.auto-message{font-size:10px}.story{gap:4px}.auto-outcome .outcome-detail{display:none}}
 @media(max-height:500px) and (min-width:560px){.game{grid-template-rows:auto auto minmax(0,1fr)}.skill-strip{grid-column:1 / -1;grid-row:2}.story,.dock{grid-row:3}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}.choice:active{transform:none}}
+ .flavor-line{flex:none;margin:0 12px 5px;padding:3px 8px;border-left:2px solid #9aaea1;background:#e9ede5;border-radius:4px;color:#465e55;font-size:11px;font-weight:600;line-height:1.4;min-height:21px;text-align:left;overflow-wrap:anywhere}
+ .flavor-line[data-band="2"],.flavor-line[data-band="3"]{background:#f1e9d9;border-left-color:#c29a5d;color:#76552f}
+ .flavor-line[data-band="4"],.flavor-line[data-band="5"]{background:#f6e7e1;border-left-color:#c67c70;color:#854841}
+ @media(min-width:760px){.flavor-line{margin-inline:16px;font-size:12px}}
+ @media(max-width:360px){.flavor-line{margin-inline:8px;padding-inline:7px}}
+ @media(max-height:660px){.flavor-line{margin-bottom:3px;padding-block:2px;min-height:19px}}
+ @media(max-height:500px) and (min-width:560px){.game{grid-template-rows:auto auto auto minmax(0,1fr)}.flavor-line{grid-column:1 / -1;grid-row:2}.skill-strip{grid-row:3}.story,.dock{grid-row:4}}
 </style>
 </head>
 <body>
@@ -118,6 +125,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <section class="hud stress-panel" id="stressPanel"><div class="flexline"><span class="stress-label">ストレス</span><span id="stressState" class="state-text">余裕あり</span></div><div class="stress-score"><strong id="stress">20</strong><span>/ 100</span></div><div class="meter" id="stressMeter" role="progressbar" aria-label="ストレス" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><i id="stressFill" style="width:20%"></i></div><p class="hud-change detail" id="stressDetail"></p></section>
   <section class="hud"><span class="cash-label">所持金</span><div class="cash-value" id="cash">¥30,000</div><p class="hud-change detail" id="yesterday"></p></section>
  </div>
+ <p class="flavor-line" id="stressFlavor" data-band="1" aria-label="今日の心身の様子"></p>
  <div class="skill-strip" aria-label="成長記録">
   <div class="skill-cell"><span>看護スキル</span><div><b id="skill-nursing">0.00</b><small id="growth-nursing" class="growth"></small></div></div>
   <div class="skill-cell"><span>ストレス耐性</span><div><b id="skill-tolerance">0.00</b><small id="growth-tolerance" class="growth"></small></div></div>
@@ -169,7 +177,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.17 -->
+<!-- v1.18 -->
 <script>
 "use strict";
 const C={
@@ -701,6 +709,213 @@ function growSkills(s){
  }
 }
 function skillNumber(n){return (n/100).toFixed(2)}
+// Flavor only: 30 entries per stress band. No effect on any game calculation.
+const STRESS_FLAVORS=[
+ [
+  "今日は目覚ましより先に起きた。",
+  "いつものコーヒーが美味しい。",
+  "朝の身支度がすんなり進んだ。",
+  "鏡の中の自分に少し自信がある。",
+  "お気に入りの服を着たくなった。",
+  "子どもの話にゆっくり耳を傾けた。",
+  "洗濯物をたたむのも苦にならない。",
+  "鼻歌を歌いながら支度をした。",
+  "今日は肌の調子がいい。",
+  "久しぶりにぐっすり眠れた。",
+  "窓から入る風が心地いい。",
+  "夕飯のメニューを考えるのが楽しい。",
+  "小さなことで自然に笑えた。",
+  "好きな曲を聴く余裕がある。",
+  "朝ごはんをおいしく食べられた。",
+  "休日の予定を考えると楽しみ。",
+  "新しいハンドクリームを使った。",
+  "明日何をしようか考えている。",
+  "冷蔵庫を片付ける気になった。",
+  "お風呂にゆっくり入れた。",
+  "子どもと一緒に歌を歌った。",
+  "家族の何気ない一言がうれしい。",
+  "いつもより足取りが軽い。",
+  "今日の空がきれいに見える。",
+  "コンビニの新商品が気になった。",
+  "読みかけの本を開いた。",
+  "久々に友人にメッセージを送った。",
+  "肩の力が抜けている。",
+  "部屋に花を飾りたくなった。",
+  "何もない時間を心地よく感じた。"
+ ],
+ [
+  "小さなニキビができた。",
+  "寝ても少し眠気が残っている。",
+  "肩がこってきた気がする。",
+  "夕方になると甘いものが恋しい。",
+  "靴下の跡がなかなか消えない。",
+  "朝、鏡でクマが気になった。",
+  "昨日の洗濯物がまだ山になっている。",
+  "返事をしていないLINEがある。",
+  "献立を考えるのが面倒な日だ。",
+  "少しだけ一人の時間がほしい。",
+  "いつもより目が乾く気がする。",
+  "起きてすぐにコーヒーを飲んだ。",
+  "朝からため息がひとつ出た。",
+  "今日はメイクを簡単に済ませた。",
+  "髪をとかす時間がなかった。",
+  "お弁当は冷凍食品に頼った。",
+  "ソファに座ると立ちたくない。",
+  "子どもの靴下が見つからない。",
+  "通知音が少し気になっている。",
+  "週末の予定を立てる余裕がない。",
+  "冷めたコーヒーを飲み直した。",
+  "ハンドクリームを塗るのを忘れた。",
+  "眉間にしわが寄っている気がする。",
+  "帰ったら何もせずに休みたい。",
+  "片付けは明日にしようと思った。",
+  "推しの新着動画を見逃していた。",
+  "いつもよりお菓子に手が伸びる。",
+  "ついスマホを眺めて夜更かしした。",
+  "肌の乾燥が気になる。",
+  "買い物リストを持たずに出かけた。"
+ ],
+ [
+  "あごにニキビが増えた。",
+  "朝から首と肩が重い。",
+  "口内炎ができて食事がしみる。",
+  "何度も目覚ましを止めてしまった。",
+  "夕食は簡単なもので済ませた。",
+  "好きなドラマを見る気力がない。",
+  "家族の話を上の空で聞いてしまった。",
+  "予定をひとつ忘れかけた。",
+  "夜中に一度目が覚めた。",
+  "鏡を見ると顔色が冴えない。",
+  "シャワーを浴びるだけで精一杯。",
+  "LINEの返信を後回しにしている。",
+  "ちょっとした物音にイラッとした。",
+  "寝る前に仕事のことを思い出した。",
+  "頭がぼんやりしている。",
+  "掃除機をかける気力が湧かない。",
+  "コンビニで夕食を買って帰った。",
+  "唇の荒れが気になる。",
+  "靴を脱いだままソファに倒れた。",
+  "小さなことで自分を責めてしまう。",
+  "まぶたのぴくつきが気になる。",
+  "家事を家族に任せてしまった。",
+  "冷蔵庫の前で何をするか忘れた。",
+  "お気に入りの服を選ぶ余裕がない。",
+  "食器を洗うのは明日にした。",
+  "気づいたら歯を食いしばっていた。",
+  "スマホを開いては閉じている。",
+  "いつもより笑顔を作るのが難しい。",
+  "肩を回してもすっきりしない。",
+  "休みの日が待ち遠しい。"
+ ],
+ [
+  "布団から出るのに時間がかかった。",
+  "眠ったはずなのに疲れが取れない。",
+  "何もないのに涙がにじんだ。",
+  "ニキビが治る前にまたできた。",
+  "ちょっとした家族の一言に落ち込む。",
+  "髪を乾かす気力が残っていない。",
+  "夕飯を食べるのも億劫に感じる。",
+  "通知が鳴るたびに身構えてしまう。",
+  "夜中に何度も目が覚める。",
+  "朝の鏡を見るのが嫌になった。",
+  "子どもを送り出すだけで疲れた。",
+  "楽しみにしていた予定を断った。",
+  "家族に話しかけられても返事が遅い。",
+  "胃のあたりが重く感じる。",
+  "電気をつけたまま寝落ちした。",
+  "洗濯物を見ただけで気が重い。",
+  "何度も同じ文章を読み返している。",
+  "ぼんやりして時間が過ぎていく。",
+  "休んでいても落ち着かない。",
+  "小さなことで涙が出そうになる。",
+  "仕事の夢を見て目が覚めた。",
+  "好きだった音楽が耳に入らない。",
+  "夕方になると頭が重い。",
+  "深呼吸しても気持ちが晴れない。",
+  "一人になって静かに過ごしたい。",
+  "友達に会う気力がわかない。",
+  "明日のことを考えると気が重い。",
+  "何を食べたいのかも分からない。",
+  "いつもの家事がひどく長く感じる。",
+  "家族の前で無理に笑っている。"
+ ],
+ [
+  "目覚ましが鳴る前から気が重い。",
+  "鏡の前に立つことすら億劫だ。",
+  "食べ物を前にしても食欲が湧かない。",
+  "仕事の夢で何度も目が覚めた。",
+  "スマホの通知を見るのが怖い。",
+  "ふとした瞬間に涙がこぼれる。",
+  "何をするにも体が重く感じる。",
+  "家族の前で気持ちを隠しきれない。",
+  "子どもの寝顔を見て胸が苦しくなる。",
+  "朝が来るのが怖くなっている。",
+  "休日も仕事のことが頭から離れない。",
+  "何をしても心から楽しめない。",
+  "自分の声がいつもより小さくなる。",
+  "食事の味がよく分からない。",
+  "疲れすぎて眠ることも難しい。",
+  "予定を考えるだけで胸が詰まる。",
+  "何気ない会話にも気を張ってしまう。",
+  "休むことにさえ罪悪感がある。",
+  "ソファから立ち上がるのがつらい。",
+  "好きなドラマの内容が頭に入らない。",
+  "何度もため息をついている。",
+  "家事を途中で諦めてしまった。",
+  "頭の中がずっと仕事のことで一杯だ。",
+  "明日の支度を前に手が止まる。",
+  "家族に疲れた顔を心配された。",
+  "何をしても疲れが抜けない。",
+  "帰宅してからほとんど話していない。",
+  "涙が出る理由を説明できない。",
+  "気持ちを切り替える余力がない。",
+  "少しの刺激でもひどく疲れてしまう。"
+ ],
+ [
+  "もう頑張る力が残っていない。",
+  "目が覚めた瞬間から涙が出た。",
+  "布団から動くことができない。",
+  "服を選ぶだけでも力がいる。",
+  "玄関で立ち尽くしてしまった。",
+  "今日一日を乗り切れる自信がない。",
+  "休んでも休んでも疲れが残る。",
+  "普段の会話さえ負担に感じる。",
+  "頭の中が真っ白になってしまう。",
+  "自分の気持ちを言葉にできない。",
+  "仕事のことを考えると涙が止まらない。",
+  "家族に強がることもできなくなった。",
+  "いつも通りの生活が難しくなってきた。",
+  "朝ごはんを用意する気力がない。",
+  "何も決めずに一日を過ごしたい。",
+  "通知を開く勇気が出ない。",
+  "何も考えず静かに横になっていたい。",
+  "ただ眠れることだけを願っている。",
+  "心から安心できる時間がほしい。",
+  "いつもの自分が遠く感じられる。",
+  "家族に顔を見られたら涙が出た。",
+  "予定表を見るだけで苦しくなる。",
+  "今日は何も背負いたくない。",
+  "無理に笑うこともできなくなった。",
+  "目の前のことに集中できない。",
+  "家族に初めてつらいと伝えた。",
+  "何とか一日を終えるだけで精一杯。",
+  "一人で抱え込むことに疲れてしまった。",
+  "心も体も休ませたい。",
+  "これ以上は無理をしたくない。"
+ ]
+];
+function flavorBand(stress){return stress>=95?5:stress>=80?4:stress>=60?3:stress>=40?2:stress>=20?1:0}
+function stressFlavor(s){
+ const band=flavorBand(s.stress),list=STRESS_FLAVORS[band];
+ const seed=(Math.imul(s.day,2654435761)^Math.imul(s.skills?.nursing||0,2246822519)^Math.imul(s.skills?.tolerance||0,3266489917))>>>0;
+ const index=((seed^(seed>>>16))>>>0)%(list.length/2)*2+(s.day%2);
+ return {band,text:list[index]};
+}
+function renderFlavor(s){
+ const flavor=stressFlavor(s),line=$("stressFlavor");
+ line.dataset.band=String(flavor.band);
+ line.textContent=flavor.text;
+}
 function renderSkills(s){
  for(const key of SKILL_KEYS){
   $("skill-"+key).textContent=skillNumber(s.skills[key]);
@@ -919,7 +1134,7 @@ function render(){
  const s=state,t=s.today,inLeave=s.leave>0,atLimit=s.leaveOffer&&!s.finished,isWeekend=weekend(s.day),done=s.day-1+(s.finished?1:0);
  const pending=!s.finished&&s.pending?actions(s).find(a=>a.id===s.pending&&!a.disabled&&a.work):null;
  const choiceScene=pending?scenarioFor(s):null;
- renderSkills(s);renderAuto();
+ renderFlavor(s);renderSkills(s);renderAuto();
  $("date").textContent=s.day+"日目";$("weekday").textContent=(Math.floor((s.day-1)/7)+1)+"週目・"+weekNames[(s.day-1)%7]+"曜日";
  $("days").innerHTML=numberLabel(done,"日");$("record").textContent=Math.max(record,done);
  $("stress").textContent=s.stress;$("stressState").textContent=inLeave?"休職中":atLimit?"限界に到達":s.stress>=85?"限界に近い":s.stress>=65?"かなり高い":s.stress>=40?"疲れが蓄積":"余裕あり";
