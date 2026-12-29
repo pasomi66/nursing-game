@@ -169,11 +169,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.16 -->
+<!-- v1.17 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:2000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,fatigueStep:12,fatigueMax:60,balance:4,startCash:30000,startStress:20,leaveLength:7
+ wage:6000,overtime:2000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,majorChance:.90,majorStart:16,majorEscalation:12,majorMax:68,balance:4,startCash:30000,startStress:20,leaveLength:7
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -348,6 +348,39 @@ const incidentEvents=[
  ["インシデント","ヒヤリハットの振り返り","訪問中の気になる出来事について、報告書と面談が予定に加わった。",8],
  ["インシデント","検討会で責められる","インシデントの振り返りで個人に責任が集中し、つらい気持ちになった。",15]
 ];
+// Severe problems are drawn only during the post-auto trouble phase. Each
+// has its own narrative and the day's displayed event stress drives the effect.
+const majorEvents=[
+ ["インシデント","訪問漏れへの重大な苦情","訪問予定の不備が発覚し、関係者への説明と管理者の面談に追われる。",0,0,"incident"],
+ ["インシデント","個人情報の取扱いトラブル","記録の取扱いに関する重大な問題が判明し、関係者への報告が続く。",0,0,"incident"],
+ ["インシデント","服薬情報の重大な行き違い","利用者の服薬情報を巡る重大な行き違いが発覚し、説明と確認を求められた。",0,0,"incident"],
+ ["インシデント","転倒の報告を巡る責任追及","利用者の転倒の報告を巡り、厳しい説明を求められている。",0,0,"incident"],
+ ["インシデント","重大な申し送り漏れ","重要な情報が共有されていなかったことが分かり、対応と振り返りが続く。",0,0,"incident"],
+ ["インシデント","緊急報告の行き違い","連絡の行き違いについて、関係者への説明と追加報告を迫られた。",0,0,"incident"],
+ ["人間関係","利用者から強い暴言","訪問中に強い言葉を浴びせられ、帰所してからも気持ちが落ち着かない。",0,0,"patient"],
+ ["人間関係","家族からの激しい抗議","家族から訪問対応への厳しい抗議が続き、長時間の説明を求められた。",0,0,"patient"],
+ ["人間関係","度重なる訪問拒否","利用者と家族の要求が食い違い、訪問そのものを巡る大きな対立になった。",0,0,"patient"],
+ ["人間関係","担当変更を要求された","利用者の家族から強く担当変更を求められ、職場からも事情を聞かれた。",0,0,"patient"],
+ ["人間関係","無理な要求と責任追及","予定外の要求を断ったことで、利用者と家族から厳しく責められた。",0,0,"patient"],
+ ["人間関係","家族間の深刻な対立","利用者の家族同士の対立に巻き込まれ、双方から責められた。",0,0,"patient"],
+ ["人間関係","同僚からの責任転嫁","同僚が自分の担当の問題をこちらの責任だと主張し、職場内で対立が起きた。",0,0,"colleague"],
+ ["人間関係","職場での孤立","申し送りや相談に加われず、必要な協力も断られてしまった。",0,0,"colleague"],
+ ["人間関係","同僚との深刻な衝突","業務分担を巡る意見の対立が長引き、職場の空気が悪くなった。",0,0,"colleague"],
+ ["人間関係","公開の場で責められる","同僚の前で業務上の問題を繰り返し指摘され、弁明の機会も与えられなかった。",0,0,"colleague"],
+ ["人間関係","根拠のない噂が広まる","仕事ぶりについて事実と異なる噂が広まり、同僚の態度が変わった。",0,0,"colleague"],
+ ["人間関係","同僚との信頼関係が崩れる","約束した分担が守られず、経緯を伝えても責められてしまった。",0,0,"colleague"]
+];
+const majorOffDutyEvents=[
+ ["インシデント","休日に重大な報告連絡","休みの日にも報告の確認を求める連絡が続き、気を休められない。",0,0,"incident"],
+ ["インシデント","休日の緊急面談連絡","重大な問題について休日にも説明を求められ、予定が崩れてしまった。",0,0,"incident"],
+ ["インシデント","休日に問題が再燃","以前のインシデントについて新たな指摘が入り、休日にも連絡が続いた。",0,0,"incident"],
+ ["人間関係","休日にも家族から苦情","利用者の家族から厳しい苦情の連絡が繰り返し入り、気持ちが休まらない。",0,0,"patient"],
+ ["人間関係","利用者との問題が休日まで続く","利用者の対応を巡る重大な問題で連絡が続き、家族との時間が落ち着かない。",0,0,"patient"],
+ ["人間関係","休日の連絡が止まらない","利用者の家族との行き違いについて休日にも連絡を受け続けた。",0,0,"patient"],
+ ["人間関係","休日にも責任を問われる","同僚から業務上の問題について厳しいメッセージが何度も届いた。",0,0,"colleague"],
+ ["人間関係","同僚の対立が休日に波及","勤務外の時間にも同僚同士の対立に巻き込まれ、休みに集中できない。",0,0,"colleague"],
+ ["人間関係","休日の責任転嫁","同僚から一方的に責める連絡が入り、休日も職場の問題を考え続けた。",0,0,"colleague"]
+];
 // A response changes today's stress, the next worked day's burden, or the
 // relationship with the colleague involved. Outcomes are deliberately uncertain.
 const result=(text,stress,relation=0,follow=0)=>({text,stress,relation,follow});
@@ -477,9 +510,21 @@ const generalResponses={
   option("再発防止の仕組みも一緒に話し合う","職場の受け止め方によって今後が変わる。",result("個人の責任だけでなく、仕組みを見直す話になった。",-4,0,-3),result("個人の注意不足だと言われ、負担が残った。",7,0,2),.49)
  ])
 };
+const majorResponses={
+ patient:scene("利用者・家族との重大なトラブルにどう向き合う？",[
+  option("経緯を整理して話を聞く","相手の言い分を確認する。",result("状況を整理でき、少し安心した。",-2),result("話がまとまらず、負担が残った。",4),.75),
+  option("管理者に同席を頼む","協力が得られれば負担を分けられる。",result("一緒に対応してもらえた。",-5,1,-1),result("同席してもらえず、対応が長引いた。",5,0,1),.65,true),
+  option("連携先と相談する","一人で抱え込まないようにする。",result("役割を整理できた。",-4,0,-2),result("調整に時間を取られた。",5,0,1),.58)
+ ]),
+ colleague:scene("同僚との深刻な対立にどう対応する？",[
+  option("距離を取り、必要な業務を進める","衝突を避ける。",result("その場は乗り切ったが、気がかりが残った。",1)),
+  option("落ち着いて事情を伝える","相手の受け止め方次第。",result("少し誤解が解けた。",-5,1,-1),result("対立が続いてしまった。",5,-1,1),.60,true),
+  option("信頼できる職員に相談する","第三者の支えを求める。",result("話を聞いてもらい、少し落ち着いた。",-4,1),result("十分な協力が得られなかった。",2),.70,true)
+ ])
+};
 function scenarioFor(s){
  const event=currentEvent(s);
- return decisions[event[1]]||generalResponses[event[0]]||null;
+ return (s.today.major&&majorResponses[event[5]])||decisions[event[1]]||generalResponses[event[0]]||null;
 }
 function relationOf(n){return n?.relation||0}
 function chooseOutcome(s,selection){
@@ -516,7 +561,7 @@ function newPerson(s,kind){
  return {id:s.nextId++,name,type:rand(0,(kind==="patient"?patientTypes:nurseTypes).length-1),fatigue:rand(0,24),leave:0,tenure:0,relation:0};
 }
 function makeState(){
- let s={version:1,balance:C.balance,day:1,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,fatigueDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoCadence:AUTO_MS,autoStressCarry:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
+ let s={version:1,balance:C.balance,day:1,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,troubleDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoCadence:AUTO_MS,autoStressCarry:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
  for(let i=0;i<22;i++)s.patients.push(newPerson(s,"patient"));
  for(let i=0;i<3;i++)s.nurses.push(newPerson(s,"nurse"));
  // A mix of a helpful, a demanding, and a random colleague at the beginning.
@@ -538,19 +583,23 @@ function drawRecreation(previous,required){
  const available=pairs.filter(pair=>(!required||pair.includes(required))&&(!validRecreation(previous)||!pair.every(id=>previous.includes(id))));
  return pick(available.length?available:pairs);
 }
-function makeDay(s){
+function makeDay(s,preserveRecreation=false){
  const active=s.nurses.filter(n=>n.leave===0);
  const target=targetVisitCount(s)+rand(-1,1);
+ const major=!!(s.troubleDays&&!s.leave&&!s.leaveOffer&&rng()<C.majorChance);
+ const offDuty=major&&weekend(s.day);
  let incident=rng()<Math.min(.35,.07+Math.max(0,target-C.baselineVisits)*.022+s.stress*.001);
- const events=incident?incidentEvents:regularEvents;
+ const events=major?(offDuty?majorOffDutyEvents:majorEvents):incident?incidentEvents:regularEvents;
  const index=rand(0,events.length-1),event=events[index];
+ if(major)incident=event[0]==="インシデント";
+ const majorStress=major?Math.min(C.majorMax,C.majorStart+(s.troubleDays-1)*C.majorEscalation+rand(-4,4)):0;
  let visits=s.patients.length?Math.max(1,Math.min(s.patients.length,target+(event[4]||0))):0;
  const patient=visits?pick(s.patients):null,colleague=active.length?pick(active):null;
  const p=patient?patientTypes[patient.type][1]:0,n=colleague?nurseTypes[colleague.type][1]-relationOf(colleague):0;
  const workload=workloadStress(visits);
  const follow=s.follow||0;
- const base=workload+p+n+event[3]+follow+(weekend(s.day)?5:0);
- return {incident,index,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,workload,base,follow,recreation:drawRecreation(s.today?.recreation)};
+ const base=workload+p+n+(major?majorStress:event[3])+follow+(weekend(s.day)?5:0);
+ return {incident,index,major,offDuty,majorStress,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,workload,base,follow,recreation:preserveRecreation&&validRecreation(s.today?.recreation)?s.today.recreation:drawRecreation(s.today?.recreation)};
 }
 let state=makeState();
 try{const raw=localStorage.getItem(KEY);if(raw){const q=JSON.parse(raw);if(q?.version===1&&Number.isSafeInteger(q.day)&&q.day>=1&&Number.isFinite(q.cash)&&Array.isArray(q.nurses)&&Array.isArray(q.patients)&&q.today&&Array.isArray(q.history))state=q}}catch{saveOK=false}
@@ -591,26 +640,34 @@ state.autoStressCarry=Number.isInteger(state.autoStressCarry)?Math.max(-99,Math.
 state.autoNextAt=state.autoEnabled?state.autoNextAt:0;
 state.autoStopAt=state.autoEnabled?state.autoStopAt:0;
 state.autoReason=typeof state.autoReason==="string"?state.autoReason:"";
-// Preserve accrued fatigue on reload. Old saves stopped by the game enter the new phase.
-if(!Number.isInteger(state.fatigueDays)){
- state.fatigueDays=!state.autoEnabled&&/約7分の自動進行が終了|ストレス95以上|ストレスが限界に達する恐れ|重大なインシデント|所持金不足のため停止|ステーションが資金難/.test(state.autoReason)?1:0;
+// Old saves keep progress, but their former fatigue phase becomes an event phase.
+const migratingTroubles=!Number.isInteger(state.troubleDays);
+if(migratingTroubles){
+ const previous=Number.isInteger(state.fatigueDays)?state.fatigueDays:(!state.autoEnabled&&/約7分の自動進行が終了|ストレス95以上|ストレスが限界に達する恐れ|重大なインシデント|所持金不足のため停止|ステーションが資金難/.test(state.autoReason)?1:0);
+ state.troubleDays=Math.max(0,Math.min(5,previous));
+ state.history=state.history.filter(e=>!e.text?.startsWith("勤務の疲労が蓄積し、今日から")).map(e=>({...e,text:e.text?.replace(/／蓄積疲労 \+\d+/g,"")??""}));
 }
-state.fatigueDays=state.leave>0||state.finished?0:Math.max(0,Math.min(Math.ceil(C.fatigueMax/C.fatigueStep),state.fatigueDays));
+delete state.fatigueDays;
+state.troubleDays=state.leave>0||state.finished?0:Math.max(0,Math.min(5,state.troubleDays));
 for(const n of state.nurses)n.relation=Number.isFinite(n.relation)?Math.max(-3,Math.min(3,n.relation)):0;
-function currentEvent(s){return (s.today.incident?incidentEvents:regularEvents)[s.today.index]}
+if(migratingTroubles&&state.troubleDays&&!state.pending&&!state.leaveOffer&&!state.finished)state.today=makeDay(state,true);
+function currentEvent(s){
+ const t=s.today;
+ if(!t.major)return (t.incident?incidentEvents:regularEvents)[t.index];
+ const e=(t.offDuty?majorOffDutyEvents:majorEvents)[t.index];
+ const escalation=t.majorStress>=36?" 問題が深刻化し、対応が長引いている。":"";
+ return [e[0],e[1],e[2]+escalation,t.majorStress,e[4],e[5]];
+}
 function addLog(s,text,kind="normal",day=s.day){s.history.unshift({day,text,kind});if(s.history.length>90)s.history.length=90}
 function save(){
  record=Math.max(record,state.day-1+(state.finished?1:0));
  try{localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(RECORD,String(record))}catch{saveOK=false}
 }
-function fatigueStress(s){
- return !s.finished&&!s.leave&&!s.leaveOffer?Math.min(C.fatigueMax,(s.fatigueDays||0)*C.fatigueStep):0;
-}
 function actions(s){
  if(s.finished)return [];
  if(s.leave>0)return [{id:"leave",label:"休職して過ごす",note:"今日は休養。収入はありません。",cash:-C.cost,stress:-9,work:false}];
  if(s.leaveOffer&&s.stress>=100)return [{id:"requestLeave",label:"休職する",note:"7日間の休養。期間中は収入なし。",cash:-C.cost,stress:-9,work:false}];
- const t=s.today,fatigue=fatigueStress(s),workBase=t.base+fatigue,isWeekend=weekend(s.day),restBase=-10+fatigue;
+ const t=s.today,workBase=t.base,isWeekend=weekend(s.day),restBase=-10+(t.major&&t.offDuty?currentEvent(s)[3]:0);
  const basic=isWeekend?
  [{id:"rest",label:"休日はゆっくり休む",note:"仕事は休み、気持ちを整える。",cash:-C.cost,stress:restBase,work:false},
  {id:"work",label:"休日出勤する",note:"収入は増えるが、休めない一日になる。",cash:C.wage-C.cost,stress:workBase,work:true}]:
@@ -656,8 +713,8 @@ function automaticAction(s){
  return actions(s).find(a=>a.id===id&&!a.disabled)||null;
 }
 // Hundredths retain small auto stress changes without fractional HUD values.
-// Full stress still applies in manual play, and after accumulated fatigue has begun.
-function slowAutoStress(s){return !s.fatigueDays&&!s.leave&&!s.leaveOffer}
+// Full stress applies to manual play and during the post-auto trouble phase.
+function slowAutoStress(s){return !s.troubleDays&&!s.leave&&!s.leaveOffer}
 function autoStressUnits(s,a,raw){
  if(!slowAutoStress(s))return raw*100;
  return raw*10-(a.id==="overtime"?C.overtimeStress*7:0);
@@ -682,7 +739,8 @@ function autoBlocker(s){
  if(!a)return "手動で行動を選んでください。";
  if(s.cash+a.cash<0)return "所持金不足のため停止。";
  const event=currentEvent(s);
- if(a.work&&s.today.incident&&event[3]>=15&&(s.stress>=85||s.fatigueDays))return "重大なインシデント。手動で対応してください。";
+ if(s.today.major)return "重大な問題が発生。手動で対応してください。";
+ if(a.work&&s.today.incident&&event[3]>=15&&(s.stress>=85||s.troubleDays))return "重大なインシデント。手動で対応してください。";
  const first=a.work?scenarioFor(s)?.options[0]:null;
  const possible=first?Math.max(first.good.stress,first.bad?.stress??first.good.stress):0;
  if(s.stress+projectedAutoStress(s,a,a.stress+possible)>=100)return "ストレスが限界に達する恐れがあるため停止。";
@@ -691,9 +749,9 @@ function autoBlocker(s){
 function pauseAuto(s,message="",natural=false){
  const wasAuto=s.autoEnabled;
  s.autoEnabled=false;s.autoNextAt=0;s.autoStopAt=0;s.autoReason=message;
- if(natural&&wasAuto&&!s.finished&&!s.leave&&!s.leaveOffer&&!s.fatigueDays){
-  s.fatigueDays=1;
-  addLog(s,"勤務の疲労が蓄積し、今日からストレス負担が増える。休職でリセットされる。","incident");
+ if(natural&&wasAuto&&!s.finished&&!s.leave&&!s.leaveOffer&&!s.troubleDays){
+  s.troubleDays=1;
+  if(!s.pending&&!message.includes("重大なインシデント"))s.today=makeDay(s,true);
  }
 }
 function renderAuto(){
@@ -801,7 +859,7 @@ function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  if(branch&&(s.pending!==id||!Number.isInteger(selection)||!branch.options[selection]))return;
  const chosen=branch?chooseOutcome(s,selection):null;
  s.pending=null;s.lastDecision=null;s.autoReason="";
- const wasStress=s.stress,addedFatigue=fatigueStress(s);
+ const wasStress=s.stress;
  s.cash+=a.cash;applyDailyStress(s,a,a.stress+(chosen?.outcome.stress||0),automatic);
  if(a.work)s.follow=0;
  if(chosen){
@@ -813,16 +871,18 @@ function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
   s.lastDecision={label,automatic,text:outcome.text,stress:outcome.stress,relation:relationChange,follow:outcome.follow,nurseName:nurse?.name||""};
   addLog(s,"対応："+label+"。"+outcome.text+"（ストレス補正 "+delta(outcome.stress)+"）",outcome.stress>0?"incident":"positive");
  }
- if(id==="requestLeave"){s.leaveOffer=false;s.fatigueDays=0;s.leave=C.leaveLength-1;s.leaveCount++;addLog(s,"休職を選択した。7日間の休養を取る。","normal")}
- else if(id==="leave"){s.fatigueDays=0;s.leave--;if(s.leave===0)addLog(s,"休職期間が終了し、明日から復職する。","positive")}
+ if(id==="requestLeave"){s.leaveOffer=false;s.troubleDays=0;s.leave=C.leaveLength-1;s.leaveCount++;addLog(s,"休職を選択した。7日間の休養を取る。","normal")}
+ else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0)addLog(s,"休職期間が終了し、明日から復職する。","positive")}
  if(a.work){
   const event=currentEvent(s);
   const patient=s.patients.find(p=>p.id===s.today.patientId),nurse=s.nurses.find(n=>n.id===s.today.nurseId);
   const encounters=[patient?patient.name+"さん（"+patientTypes[patient.type][0]+"）":"",nurse?nurse.name+"看護師（"+nurseTypes[nurse.type][0]+"）":""].filter(Boolean);
   if(encounters.length)addLog(s,"訪問 "+s.today.visits+"件。"+encounters.join("、")+"と関わった。");
-  addLog(s,event[1]+"："+event[2],event[0]==="インシデント"?"incident":event[3]<0?"positive":"normal");
+  addLog(s,event[1]+"："+event[2],s.today.major||event[0]==="インシデント"?"incident":event[3]<0?"positive":"normal");
+ }else if(s.today.major&&s.today.offDuty&&id!=="leave"&&id!=="requestLeave"){
+  const event=currentEvent(s);addLog(s,event[1]+"："+event[2],"incident");
  }
- addLog(s,a.label+"。収支 "+moneyDelta(a.cash)+"／ストレス "+delta(s.stress-wasStress)+(a.recreation?"（回復効果 −"+a.recovery+"）":"")+(addedFatigue?"／蓄積疲労 +"+addedFatigue:"")+"。",a.stress<0?"positive":"normal");
+ addLog(s,a.label+"。収支 "+moneyDelta(a.cash)+"／ストレス "+delta(s.stress-wasStress)+(a.recreation?"（回復効果 −"+a.recovery+"）":"")+"。",a.stress<0?"positive":"normal");
  s.latest={cash:a.cash,stress:s.stress-wasStress,label:a.label,recovery:a.recreation?a.recovery:0};
  growSkills(s);
  if(s.cash<0)finish(s,"所持金が底をつき、個人の生活が破綻した。");
@@ -831,7 +891,7 @@ function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
   evolve(s);
   if(s.stationRisk>=24)finish(s,"利用者数に比べて人員が多い状態が続き、ステーションが経営破綻した。");
  }
- if(!s.finished){if(s.fatigueDays&&!s.leaveOffer&&!s.leave)s.fatigueDays=Math.min(Math.ceil(C.fatigueMax/C.fatigueStep),s.fatigueDays+1);s.day++;s.today=makeDay(s)}
+ if(!s.finished){if(s.troubleDays&&!s.leaveOffer&&!s.leave)s.troubleDays=Math.min(5,s.troubleDays+1);s.day++;s.today=makeDay(s)}
  if(s.finished)pauseAuto(s);
  else if(s.leaveOffer)pauseAuto(s,"休職を選択してください。");
  else if(s.autoEnabled){
@@ -898,10 +958,10 @@ function render(){
   $("eventText").textContent="少しずつ気持ちを回復する時間。";$("eventImpact").textContent="ストレス −9";$("eventImpact").className="event-impact good";
   $("people").replaceChildren();
  }else{
-  card.className="event-card "+(t.incident?"incident":event[3]<0?"positive":"");
-  $("eventType").textContent=event[0];$("eventTitle").textContent=event[1];$("eventText").textContent=choiceScene&&decisions[event[1]]?choiceScene.prompt:event[2];
-  $("eventImpact").textContent="イベントによるストレス "+delta(event[3])+(t.follow?" ／ 前回の影響 "+delta(t.follow):"")+(fatigueStress(s)?" ／ 蓄積疲労 +"+fatigueStress(s):"");
-  $("eventImpact").className="event-impact "+(event[3]>0||fatigueStress(s)>0?"bad":event[3]<0?"good":"");
+  card.className="event-card "+(t.major||t.incident?"incident":event[3]<0?"positive":"");
+  $("eventType").textContent=t.major?(t.incident?"重大インシデント":"重大トラブル"):event[0];$("eventTitle").textContent=event[1];$("eventText").textContent=choiceScene&&(t.major||decisions[event[1]])?choiceScene.prompt:event[2];
+  $("eventImpact").textContent=(t.offDuty?"休日の連絡によるストレス ":"イベントによるストレス ")+delta(event[3])+(t.follow?" ／ 前回の影響 "+delta(t.follow):"");
+  $("eventImpact").className="event-impact "+(event[3]>0?"bad":event[3]<0?"good":"");
   const patient=s.patients.find(p=>p.id===t.patientId),nurse=s.nurses.find(n=>n.id===t.nurseId);
   const nodes=[];
   if(patient){const type=patientTypes[patient.type];nodes.push(personRow("利",patient,type[0],type[2],type[1]))}
