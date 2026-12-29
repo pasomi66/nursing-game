@@ -137,7 +137,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
  </div>
  <section class="dock" id="actionPanel" aria-label="選択肢">
   <div id="autoBar" class="auto-bar">
-   <div class="auto-controls"><span class="auto-label">自動・1分/日</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
+   <div class="auto-controls"><span class="auto-label">自動・7秒/日</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
    <p id="autoMessage" class="auto-message" hidden aria-live="polite"></p>
   </div>
   <div id="choiceArea">
@@ -166,11 +166,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
  <div class="dialog-head"><h2 id="settingsTitle">設定</h2><button type="button" class="close-dialog" data-close="settingsDialog">閉じる</button></div>
  <div class="dialog-body">
   <p class="setting-copy">通常勤務の収入は1日6,000円、生活費は毎日3,500円です。ストレスが100になるたびに25％で即退職（ゲームオーバー）、75％で休職を選べます。ストレス100未満では休職を選べません。</p>
-  <p class="setting-copy">自動進行は1分で1日、約7分で一時停止します。平日は選んだ勤務スタイル、休日は休息、通常イベントは先頭の対応で進みます。重大なインシデントやストレス95以上、限界に達する恐れ、資金不足の場合は早めに止まります。画面を離れても復帰時に最大7日分進みます。</p>
-  <p class="setting-copy">自動進行が時間経過や危険な状況で停止すると、蓄積疲労による追加ストレスが発生します。休職するまで毎日 +10ずつ増加（最大 +60）し、休日にも持ち越されます。休職すると蓄積疲労はなくなります。</p>
+  <p class="setting-copy">自動進行は7秒で1日、約7分（最大60日）で一時停止します。平日は選んだ勤務スタイル、休日は休息、イベントは先頭の対応で進みます。蓄積疲労がない自動進行では通常のストレス変動を10％、残業による追加分を3％に抑えます。危険な状況では早めに止まります。画面を離れても復帰時に最大60日分進みます。</p>
+  <p class="setting-copy">自動進行が時間経過や危険な状況で停止すると、蓄積疲労による追加ストレスが発生します。休職するまで毎日 +12ずつ増加（最大 +60）し、休日にも持ち越されます。休職すると蓄積疲労はなくなります。</p>
   <p class="setting-copy">気分転換は毎日6種類から2種類が登場します。平日は定時勤務後、休日は休息に加えて気分転換します。勤務のボタンは生活費込みの収支とストレスの目安、気分転換のボタンはその費用と回復効果だけを表示します。実際の収支とストレスは定時勤務（休日は休息）、気分転換、勤務中の対応を合算します。</p>
   <p class="setting-copy">看護スキル・ストレス耐性・コミュ力は毎日それぞれ0.01〜0.99成長します（上限9,999.00）。ゲームの判定には影響しません。</p>
-  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.14</p>
+  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.15</p>
   <button type="button" class="minor" id="reset">最初からやり直す</button>
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
@@ -178,7 +178,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 <script>
 "use strict";
 const C={
- wage:6000,overtime:2000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,fatigueStep:10,fatigueMax:60,balance:4,startCash:30000,startStress:20,leaveLength:7
+ wage:6000,overtime:2000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,fatigueStep:12,fatigueMax:60,balance:4,startCash:30000,startStress:20,leaveLength:7
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -503,7 +503,7 @@ const patientGiven=["和子","幸子","正子","文子","久美子","恵子","�
 const nurseGiven=["美咲","遥","明日香","彩","麻衣","直子","由美","真紀","奈緒","絵里","美穂","真由","香織","咲","舞","佳奈","朋子","里奈","優子","理恵","明子","恵","紗季","あかり","千尋","春香","優","悠人","拓也","直樹","大輔"];
 const KEY="kyo-mo-homon-v1",RECORD=KEY+"-record";
 const SKILL_KEYS=["nursing","tolerance","communication"],SKILL_START=0,SKILL_CAP=999900;
-const AUTO_MS=60000,AUTO_SESSION_MS=420000,AUTO_CATCHUP_LIMIT=7;
+const AUTO_MS=7000,AUTO_SESSION_MS=420000,AUTO_CATCHUP_LIMIT=60;
 const $=id=>document.getElementById(id),rng=Math.random;
 const rand=(min,max)=>min+Math.floor(rng()*(max-min+1));
 const pick=x=>x[rand(0,x.length-1)];
@@ -521,7 +521,7 @@ function newPerson(s,kind){
  return {id:s.nextId++,name,type:rand(0,(kind==="patient"?patientTypes:nurseTypes).length-1),fatigue:rand(0,24),leave:0,tenure:0,relation:0};
 }
 function makeState(){
- let s={version:1,balance:C.balance,day:1,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,fatigueDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
+ let s={version:1,balance:C.balance,day:1,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,fatigueDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoCadence:AUTO_MS,autoStressCarry:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
  for(let i=0;i<22;i++)s.patients.push(newPerson(s,"patient"));
  for(let i=0;i<3;i++)s.nurses.push(newPerson(s,"nurse"));
  // A mix of a helpful, a demanding, and a random colleague at the beginning.
@@ -587,10 +587,12 @@ if(!validRecreation(state.today.recreation)){
 normalizeGrowth(state);
 state.autoStyle=state.autoStyle==="overtime"?"overtime":"work";
 state.autoEnabled=state.autoEnabled===true&&!state.pending&&!state.leaveOffer&&!state.finished&&Number.isFinite(state.autoNextAt)&&state.autoNextAt>0;
-// Start a fresh seven-minute window for saves from the old 15-second mode.
-if(state.autoEnabled&&(!Number.isFinite(state.autoStopAt)||state.autoStopAt<=0)){
+// Restart the timer window if an older saved auto mode used a different cadence.
+if(state.autoEnabled&&(state.autoCadence!==AUTO_MS||!Number.isFinite(state.autoStopAt)||state.autoStopAt<=0)){
  const now=Date.now();state.autoNextAt=now+AUTO_MS;state.autoStopAt=now+AUTO_SESSION_MS;
 }
+state.autoCadence=AUTO_MS;
+state.autoStressCarry=Number.isInteger(state.autoStressCarry)?Math.max(-99,Math.min(99,state.autoStressCarry)):0;
 state.autoNextAt=state.autoEnabled?state.autoNextAt:0;
 state.autoStopAt=state.autoEnabled?state.autoStopAt:0;
 state.autoReason=typeof state.autoReason==="string"?state.autoReason:"";
@@ -658,6 +660,23 @@ function automaticAction(s){
  const id=s.leave>0?"leave":weekend(s.day)?"rest":s.autoStyle==="overtime"?"overtime":"work";
  return actions(s).find(a=>a.id===id&&!a.disabled)||null;
 }
+// Hundredths retain small auto stress changes without fractional HUD values.
+// Full stress still applies in manual play, and after accumulated fatigue has begun.
+function slowAutoStress(s){return !s.fatigueDays&&!s.leave&&!s.leaveOffer}
+function autoStressUnits(s,a,raw){
+ if(!slowAutoStress(s))return raw*100;
+ return raw*10-(a.id==="overtime"?C.overtimeStress*7:0);
+}
+function projectedAutoStress(s,a,raw){
+ return Math.trunc((autoStressUnits(s,a,raw)+(slowAutoStress(s)?s.autoStressCarry:0))/100);
+}
+function applyDailyStress(s,a,raw,automatic){
+ if(!automatic||!slowAutoStress(s)){s.autoStressCarry=0;s.stress=clamp(s.stress+raw);return}
+ const units=autoStressUnits(s,a,raw)+s.autoStressCarry;
+ const whole=Math.trunc(units/100),next=s.stress+whole;
+ s.stress=clamp(next);
+ s.autoStressCarry=(next===0&&units-whole*100<0)||(next===100&&units-whole*100>0)||next<0||next>100?0:units-whole*100;
+}
 function autoBlocker(s){
  if(s.finished)return "勤務終了";
  if(s.leaveOffer)return "休職するか確認してください。";
@@ -668,10 +687,10 @@ function autoBlocker(s){
  if(!a)return "手動で行動を選んでください。";
  if(s.cash+a.cash<0)return "所持金不足のため停止。";
  const event=currentEvent(s);
- if(a.work&&s.today.incident&&event[3]>=15)return "重大なインシデント。手動で対応してください。";
+ if(a.work&&s.today.incident&&event[3]>=15&&(s.stress>=85||s.fatigueDays))return "重大なインシデント。手動で対応してください。";
  const first=a.work?scenarioFor(s)?.options[0]:null;
  const possible=first?Math.max(first.good.stress,first.bad?.stress??first.good.stress):0;
- if(s.stress+a.stress+possible>=100)return "ストレスが限界に達する恐れがあるため停止。";
+ if(s.stress+projectedAutoStress(s,a,a.stress+possible)>=100)return "ストレスが限界に達する恐れがあるため停止。";
  return "";
 }
 function pauseAuto(s,message="",natural=false){
@@ -683,13 +702,13 @@ function pauseAuto(s,message="",natural=false){
  }
 }
 function renderAuto(){
- const s=state,remaining=Math.max(0,Math.ceil((Math.min(s.autoNextAt,s.autoStopAt)-Date.now())/1000));
+ const s=state,remaining=Math.max(0,Math.ceil((s.autoStopAt-Date.now())/1000)),clock=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
  $("autoBar").hidden=s.finished||s.leaveOffer;
  $("styleWork").setAttribute("aria-pressed",String(s.autoStyle==="work"));
  $("styleOvertime").setAttribute("aria-pressed",String(s.autoStyle==="overtime"));
  $("autoToggle").disabled=s.finished||!!s.pending||s.leaveOffer;
  $("autoToggle").setAttribute("aria-pressed",String(s.autoEnabled));
- $("autoToggle").textContent=s.autoEnabled?"停止 "+remaining+"秒":"自動開始";
+ $("autoToggle").textContent=s.autoEnabled?"停止 "+clock:"自動開始";
  $("autoMessage").hidden=!s.autoReason;
  $("autoMessage").textContent=s.autoReason;
 }
@@ -715,17 +734,17 @@ function toggleAuto(){
 }
 function syncAuto(){
  if(!state.autoEnabled||document.hidden)return;
- let processed=0;
+ let processed=0,changed=false;
  while(state.autoEnabled&&Date.now()>=state.autoNextAt&&state.autoNextAt<=state.autoStopAt&&processed<AUTO_CATCHUP_LIMIT){
   const why=autoBlocker(state);
-  if(why){pauseAuto(state,why,true);save();render();break}
+  if(why){pauseAuto(state,why,true);changed=true;break}
   const a=automaticAction(state),next=state.autoNextAt+AUTO_MS;
-  step(a.id,undefined,true,next);processed++;
+  step(a.id,undefined,true,next,true);processed++;changed=true;
  }
  if(state.autoEnabled&&(Date.now()>=state.autoStopAt||processed===AUTO_CATCHUP_LIMIT)){
-  pauseAuto(state,"約7分の自動進行が終了しました。",true);save();render();
+  pauseAuto(state,"約7分の自動進行が終了しました。",true);changed=true;
  }
- renderAuto();
+ if(changed){save();render();$("story").scrollTop=0}else renderAuto();
 }
 
 function evolve(s){
@@ -775,7 +794,7 @@ function resolveStressLimit(s){
   addLog(s,"ストレスが限界に達した。休職の選択が可能になった。","incident");
  }
 }
-function step(id,selection,automatic=false,nextAutoAt=0){
+function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  const s=state;if(s.finished||(s.leaveOffer&&automatic))return;
  const a=actions(s).find(x=>x.id===id);if(!a||a.disabled)return;
  const branch=a.work?scenarioFor(s):null;
@@ -788,7 +807,7 @@ function step(id,selection,automatic=false,nextAutoAt=0){
  const chosen=branch?chooseOutcome(s,selection):null;
  s.pending=null;s.lastDecision=null;s.autoReason="";
  const wasStress=s.stress,addedFatigue=fatigueStress(s);
- s.cash+=a.cash;s.stress=clamp(s.stress+a.stress+(chosen?.outcome.stress||0));
+ s.cash+=a.cash;applyDailyStress(s,a,a.stress+(chosen?.outcome.stress||0),automatic);
  if(a.work)s.follow=0;
  if(chosen){
   const {label,outcome,nurse}=chosen;
@@ -825,8 +844,7 @@ function step(id,selection,automatic=false,nextAutoAt=0){
   if(why)pauseAuto(s,why,true);
   else s.autoNextAt=automatic?nextAutoAt:Date.now()+AUTO_MS;
  }
- save();render();
- $("story").scrollTop=0;
+ if(!quiet){save();render();$("story").scrollTop=0}
 }
 function personRow(kind,p,trait,description,effect){
  const row=document.createElement("div");row.className="person";
