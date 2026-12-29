@@ -65,10 +65,6 @@ h1{font-size:20px;letter-spacing:.025em;line-height:1.15}.header-day{text-align:
 .choice strong{display:block;font-size:14px;line-height:1.35;font-weight:750;overflow-wrap:anywhere}
 .choice.primary{border-color:#a7c8b7;background:#eaf4e9}
 .choice.recreation{background:#fbf7ef;border-color:#e2d8c4}
-.recreation-breakdown{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;font-size:11px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
-.recreation-breakdown .recovery{font-weight:750}
-.choice.recreation>.delta{border-top:1px solid #e6dece;padding-top:3px}
-@media(max-width:360px){.recreation-breakdown{font-size:10px}}
 .choices.daily>.choice:last-child:nth-child(odd){min-height:42px}
 @media(max-height:780px){.choices.daily .choice{min-height:44px;padding:6px 9px;gap:2px}.choices.daily .choice strong{font-size:13px}.choices.daily>.choice:last-child:nth-child(odd){min-height:40px}.choices.daily .choice-note{margin-top:0}}
 .choice-note{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px}
@@ -171,9 +167,9 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
  <div class="dialog-body">
   <p class="setting-copy">通常勤務の収入は1日6,000円、生活費は毎日3,500円です。ストレスが100になると休職し、再び限界に達すると退職する可能性があります。</p>
   <p class="setting-copy">自動進行は1分で1日、約7分で一時停止します。平日は選んだ勤務スタイル、休日は休息、通常イベントは先頭の対応で進みます。重大なインシデントやストレス95以上、限界に達する恐れ、資金不足の場合は早めに止まります。画面を離れても復帰時に最大7日分進みます。</p>
-  <p class="setting-copy">気分転換は毎日6種類から2種類が登場します。平日は定時勤務後、休日は休息に加えて気分転換します。「回復」は気分転換自体の効果、「1日」は勤務または休息と回復を合算したストレスの目安です。収支は生活費込みで、勤務中の対応によってストレスはさらに変動します。</p>
+  <p class="setting-copy">気分転換は毎日6種類から2種類が登場します。平日は定時勤務後、休日は休息に加えて気分転換します。勤務のボタンは勤務中のストレスの目安、気分転換のボタンは回復効果だけを表示します。実際のストレスは定時勤務（休日は休息）と回復効果、勤務中の対応を合算します。収支は生活費込みの一日分です。</p>
   <p class="setting-copy">看護スキル・ストレス耐性・コミュ力は毎日それぞれ0.01〜0.99成長します（上限9,999.00）。ゲームの判定には影響しません。</p>
-  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.10</p>
+  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.11</p>
   <button type="button" class="minor" id="reset">最初からやり直す</button>
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
@@ -611,7 +607,7 @@ function actions(s){
  {id:"overtime",label:"残業する",note:"追加収入 ¥2,000。定時勤務よりストレス +"+C.overtimeStress+"。",cash:C.wage+C.overtime-C.cost,stress:workBase+C.overtimeStress,work:true}];
  const daily=t.recreation.map(id=>RECREATION.find(r=>r.id===id));
  for(const r of daily){
-  basic.push({id:r.id,label:r.label,note:"費用 "+yen(r.cost)+"／気分転換 −"+r.recovery,cash:(isWeekend?0:C.wage)-C.cost-r.cost,stress:(isWeekend?-10:workBase)-r.recovery,work:!isWeekend,recreation:true,recovery:r.recovery,baseStress:isWeekend?-10:workBase});
+  basic.push({id:r.id,label:r.label,note:"費用 "+yen(r.cost)+"／気分転換 −"+r.recovery,cash:(isWeekend?0:C.wage)-C.cost-r.cost,stress:(isWeekend?-10:workBase)-r.recovery,work:!isWeekend,recreation:true,recovery:r.recovery});
  }
  if(s.stress>=70)basic.push({id:"requestLeave",label:"休職を申し出る",note:"7日間の休養。期間中は収入なし。",cash:-C.cost,stress:-9,work:false});
  return basic.map(a=>({...a,disabled:!!(a.disabled||(a.recreation&&s.cash+a.cash<0))}));
@@ -876,7 +872,7 @@ function render(){
  $("leaveNote").hidden=!inLeave;$("leaveNote").textContent=inLeave?"休職中も生活費はかかります。期間が終わると自動的に復職します。":"";
  $("choiceHeading").textContent=s.finished?"勤務終了":choiceScene?"どう対応する？":"今日の過ごし方";
  $("backChoice").hidden=!choiceScene;
- $("choiceHelp").textContent=choiceScene?"相手や職場の状況によって結果が変わります。":"回復は気分転換の効果。1日のストレスは対応で変動。";
+ $("choiceHelp").textContent=choiceScene?"相手や職場の状況によって結果が変わります。":"回復は定時勤務（休日は休息）に加わる効果。収支は一日分。";
  $("choices").className="choices "+(choiceScene?"branch":"daily");
  if(choiceScene){
   const buttons=choiceScene.options.map((o,i)=>{
@@ -888,18 +884,12 @@ function render(){
  }else $("choices").replaceChildren(...actions(s).map((a,i)=>{
   const b=document.createElement("button");b.type="button";b.className="choice "+(i===0?"primary":"")+(a.recreation?" recreation":"");b.disabled=!!a.disabled;
   const title=document.createElement("strong");
-  if(a.recreation)b.setAttribute("aria-label",a.label+"。"+a.note+"。"+(a.work?"勤務 ":"休息 ")+delta(a.baseStress)+"、一日の収支 "+moneyDelta(a.cash)+"、一日のストレス見込み "+delta(a.stress));
+  if(a.recreation)b.setAttribute("aria-label",a.label+"。"+a.note+"。一日の収支 "+moneyDelta(a.cash));
   title.textContent=a.id==="rest"?"休日は休む":a.id==="requestLeave"?"休職を申し出る":a.label;
   b.append(title);
-  if(a.recreation){
-   const breakdown=document.createElement("span"),base=document.createElement("span"),recovery=document.createElement("span");
-   breakdown.className="recreation-breakdown";base.textContent=(a.work?"勤務 ":"休息 ")+delta(a.baseStress);
-   recovery.className="recovery good";recovery.textContent="回復 −"+a.recovery;
-   breakdown.append(base,recovery);b.append(breakdown);
-  }
   const noteText=a.recreation&&a.disabled?"所持金不足":a.id==="requestLeave"?"7日間の休養・無給":"";
   if(noteText){const note=document.createElement("span");note.className="choice-note";note.textContent=noteText;b.append(note)}
-  const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.cash>=0?"good":"bad";m.textContent=moneyDelta(a.cash);st.className=a.stress>0?"bad":a.stress<0?"good":"";st.textContent=(a.recreation?"1日 ":"ストレス ")+delta(a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
+  const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.cash>=0?"good":"bad";m.textContent=moneyDelta(a.cash);st.className=a.recreation?"good":a.stress>0?"bad":a.stress<0?"good":"";st.textContent=a.recreation?"回復 −"+a.recovery:"ストレス "+delta(a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
  }));
  $("history").replaceChildren(...s.history.slice(0,6).map(makeHistory));
  $("oldHistory").replaceChildren(...s.history.slice(6).map(makeHistory));$("historyMore").hidden=s.history.length<=6;
