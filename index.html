@@ -6,123 +6,152 @@
 <meta name="theme-color" content="#20343c">
 <title>今日も、訪問。</title>
 <style>
-:root{--ink:#293b40;--muted:#66777a;--navy:#20343c;--paper:#f4f2ed;--card:#fffdfa;--line:#dfdfd8;--teal:#286d65;--amber:#b97c3f;--red:#b84e47;--sage:#e4eee7;--shadow:0 3px 14px #20343c0a}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:14px;line-height:1.6;-webkit-text-size-adjust:100%}
-button,summary{font:inherit;touch-action:manipulation}button{cursor:pointer;color:inherit}button:disabled{opacity:.44;cursor:not-allowed}button:focus-visible,summary:focus-visible{outline:3px solid #bf9853;outline-offset:3px}
-h1,h2,h3,p,ul{margin:0}
-header{background:var(--navy);color:#f9fbf9}
-.header-inner{max-width:1020px;margin:auto;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
-.title{display:flex;align-items:center;gap:12px;min-width:0}
-.mark{width:42px;height:42px;border:1px solid #8db8ad;border-radius:12px;background:#dcebe0;position:relative;flex:none}
-.mark:before,.mark:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:2px;background:#315e59}.mark:before{width:22px;height:7px}.mark:after{width:7px;height:22px}
-h1{font-size:23px;letter-spacing:.04em;line-height:1.25}.subtitle{color:#b6ccc9;font-size:11px;margin-top:3px}
-.header-day{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.header-day strong{display:block;font-size:22px;line-height:1.3}.header-day span{color:#b6ccc9;font-size:12px}
-main{max-width:1020px;margin:auto;padding:22px 24px 35px}
-.top{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-bottom:16px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:19px;box-shadow:var(--shadow);min-width:0}
-.stress-panel{position:relative;border-top:3px solid var(--teal)}
-.stress-label,.cash-label{font-weight:650;color:var(--muted);font-size:12px}
-.state-text{font-size:12px;color:var(--muted);text-align:right}
-.flexline{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.stress-score{display:flex;align-items:baseline;gap:7px;margin-top:2px;font-variant-numeric:tabular-nums}
-.stress-score strong{font-size:52px;line-height:1.15;letter-spacing:-.055em}.stress-score span{font-size:14px;color:var(--muted)}
-.meter{height:12px;border-radius:12px;background:#e1e4dd;margin-top:10px;overflow:hidden}
-.meter i{display:block;height:100%;border-radius:12px;background:var(--teal);transition:width .25s,background .25s}
-.cash-value{font-size:32px;font-weight:750;letter-spacing:-.045em;line-height:1.35;margin:6px 0 4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:root{--ink:#233b3d;--muted:#647575;--navy:#20373c;--paper:#f3f1eb;--card:#fffefa;--line:#dcded6;--teal:#236e63;--red:#b24840;--amber:#ad7334;--safe:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:14px;line-height:1.45;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,summary{font:inherit;touch-action:manipulation}button{cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.44;cursor:not-allowed}button:focus-visible,summary:focus-visible{outline:3px solid #bf9853;outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}button{border:0}
+header{background:var(--navy);color:#fff;flex:none;padding-top:env(safe-area-inset-top,0px)}
+.header-inner{max-width:760px;margin:auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.title{display:flex;align-items:center;gap:9px;min-width:0}
+.mark{width:29px;height:29px;border-radius:8px;background:#dcebe0;position:relative;flex:none}
+.mark:before,.mark:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:1.5px;background:#315e59}.mark:before{width:16px;height:5px}.mark:after{width:5px;height:16px}
+h1{font-size:20px;letter-spacing:.025em;line-height:1.15}.header-day{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.header-day strong{font-size:17px;line-height:1.2;display:block}.header-day span{font-size:10px;color:#cae0da}
+.game{width:100%;max-width:760px;flex:1;min-height:0;display:flex;flex-direction:column;margin:0 auto;position:relative;overflow:hidden}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;padding:10px 12px 6px;background:var(--paper)}
+.hud{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px 12px;min-width:0}
+.stress-panel{border-top:3px solid var(--teal);padding-top:7px}
+.flexline{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.stress-label,.cash-label{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.state-text{font-size:10px;color:var(--muted);white-space:nowrap;letter-spacing:-.02em}
+.stress-score{display:flex;align-items:baseline;gap:4px;line-height:1.16;font-variant-numeric:tabular-nums}.stress-score strong{font-size:33px;letter-spacing:-.06em}.stress-score span{font-size:12px;color:var(--muted)}
+.meter{height:5px;margin:4px 0 2px;background:#e2e7de;border-radius:5px;overflow:hidden}.meter i{display:block;height:100%;border-radius:5px;transition:width .2s,background .2s;background:var(--teal)}
+.cash-value{font-size:28px;line-height:1.2;font-weight:750;letter-spacing:-.055em;margin:3px 0 4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .detail{font-size:11px;color:var(--muted)}.good{color:var(--teal)}.bad{color:var(--red)}
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
-.metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 13px}
-.metric span{display:block;color:var(--muted);font-size:11px}.metric b{display:block;font-size:20px;line-height:1.45;letter-spacing:-.03em}.metric b small{font-size:12px;font-weight:500}.metric:last-child b{font-size:16px;margin:4px 0}
-.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
-.column{display:grid;gap:16px;min-width:0}
-.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
-h2{font-size:18px;letter-spacing:-.025em}
+.hud-change{font-size:10px;line-height:1.25;white-space:nowrap}
+.story{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:5px 12px 8px;display:flex;flex-direction:column;gap:8px}
+.story>*{flex:none}
+.event-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px}
+.event-card.incident{border-color:#e2c1b8;background:#fff7f4}.event-card.positive{border-color:#caddcb;background:#f8fdf7}
+.event-meta{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:6px}
+.event-type{font-size:11px;font-weight:750;color:var(--amber)}.incident .event-type{color:var(--red)}.positive .event-type{color:var(--teal)}
 .kicker{font-size:11px;color:var(--muted)}
-.event{padding:15px;border:1px solid #dedbd2;background:#f8f5ee;border-radius:12px;margin-bottom:13px}
-.event.incident{border-color:#e5c7c0;background:#fbefec}.event.positive{border-color:#c9ded5;background:#edf5ee}
-.event-type{font-size:11px;font-weight:700;color:var(--amber);margin-bottom:4px}
-.incident .event-type{color:var(--red)}.positive .event-type{color:var(--teal)}
-.event h3{font-size:17px;line-height:1.45;margin:0 0 5px}.event p{font-size:13px;color:#4e5d5e}
-.event-impact{margin-top:8px;font-size:12px;font-weight:700}
-.people{display:grid;gap:9px}
-.person{display:flex;align-items:flex-start;gap:10px;min-width:0}
-.initial{background:#e3e9e1;border-radius:9px;width:39px;height:39px;display:grid;place-items:center;font-size:14px;font-weight:750;color:#50695a;flex:none}
-.person .name{font-weight:700;font-size:13px}
-.person .trait{color:var(--muted);font-size:12px;line-height:1.45}
-.person .effect{font-size:11px;margin-left:auto;white-space:nowrap}
-.choices{display:grid;gap:8px}
-.choice{background:#fff;border:1px solid #d3ded6;border-radius:12px;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;padding:12px 13px;min-height:63px;width:100%}
-.choice:hover:not(:disabled){background:#f4f8f4;border-color:#87ae9e}
-.choice.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
-.choice.primary .choice-note{color:#e7f3ed}.choice.primary .delta{color:#fff}
-.choice strong{display:block;font-size:14px;line-height:1.4}
-.choice-note{display:block;font-size:11px;line-height:1.45;color:var(--muted);margin-top:3px}
-.delta{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:12px;white-space:nowrap}
+.event-card h2{font-size:18px;line-height:1.35;margin:0 0 5px;letter-spacing:-.02em}
+.event-card p{line-height:1.5;font-size:13px;color:#405557}
+.event-impact{margin-top:6px;font-size:11px;font-weight:650}
+.people{display:grid;gap:7px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.people:empty{display:none}
+.person{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:start;gap:7px}
+.initial{background:#e6ece3;border-radius:6px;width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:750;color:#516b5c}
+.person .name{font-weight:700;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.person .trait{font-size:12px;color:#526565;line-height:1.45;margin-top:2px}
+.person .effect{font-size:11px;white-space:nowrap;font-weight:650;padding-top:1px}
+.outcome-panel{background:#e9f2e8;border:1px solid #d6e4d4;border-left:3px solid var(--teal);border-radius:10px;padding:8px 11px}
+.outcome-panel.bad-outcome{border-color:#e2c5bf;border-left-color:var(--red);background:#f8eae5}
+.outcome-panel h2{font-size:12px;font-weight:750;line-height:1.35}
+.outcome-panel p{font-size:12px;line-height:1.4;margin-top:3px}
+.outcome-detail{font-size:11px!important;font-weight:650}
+.dock{flex:none;background:var(--paper);border-top:1px solid #e0e1db;padding:8px 12px 0;box-shadow:0 -7px 15px #2c3f3510;z-index:2}
+.dock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 1px 6px}
+.dock-head h2{font-size:14px;line-height:1.3;font-weight:750}
+.dock-right{display:flex;gap:8px;align-items:center}
+.choices{display:grid;gap:6px}
+.choices.daily{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choices.daily>.choice:only-child,.choices.daily>.choice:last-child:nth-child(odd){grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:9px;row-gap:1px;align-items:center;min-height:44px}.choices.daily>.choice:last-child:nth-child(odd)>strong{grid-column:1;grid-row:1}.choices.daily>.choice:last-child:nth-child(odd)>.choice-note{grid-column:1;grid-row:2}.choices.daily>.choice:last-child:nth-child(odd)>.delta{grid-column:2;grid-row:1 / span 2;gap:8px;width:auto}
+.choice{background:var(--card);border:1px solid #cfdcd2;border-radius:10px;width:100%;min-height:53px;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left}
+.choice:active:not(:disabled){background:#dfece2;border-color:#6f9e8c;transform:translateY(1px)}
+.choice strong{display:block;font-size:14px;line-height:1.35;font-weight:750;overflow-wrap:anywhere}
+.choice.primary{border-color:#a7c8b7;background:#eaf4e9}
+.choice-note{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px}
+.delta{width:100%;display:flex;gap:4px;align-items:center;justify-content:space-between;white-space:nowrap;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums}
 .delta span{display:block}
-.leave-note{border-radius:12px;padding:13px;background:#edf0eb;margin-bottom:12px;font-size:13px}
-.history{list-style:none;padding:0;display:grid}
-.history li{padding:11px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.55}
-.history li:first-child{border-top:0;padding-top:0}
-.history time{display:block;font-size:10px;color:var(--muted);font-weight:650;margin-bottom:3px}
-.history .incident{color:var(--red)}.history .positive{color:var(--teal)}
-details{margin-top:12px}
-details summary{font-size:13px;font-weight:650;cursor:pointer;color:var(--teal);padding:9px 0}
-details[open] summary{margin-bottom:6px}
-.roster{list-style:none;padding:0;display:grid;gap:7px}
-.roster li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:7px 0;font-size:12px}
-.roster li span{color:var(--muted);text-align:right}.roster li strong{font-size:12px}
-.bottom-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:20px 1px 0;font-size:11px;color:var(--muted)}
-.minor{font-size:12px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;color:#8a6860;white-space:nowrap;padding:3px 0}
-.gameover{background:#fbefea;border:1px solid #e4c3b7;border-radius:16px;padding:18px 20px;margin-bottom:16px}
-.gameover h2{font-size:20px;color:#8b3b37}.gameover p{font-size:13px;margin-top:4px}.gameover[hidden]{display:none}.retry{background:var(--teal);color:white;border:0;border-radius:9px;padding:9px 15px;font-weight:700;margin-top:12px;min-height:42px}
-.reset-confirm{background:#fff8ee;border:1px solid #e4d5b7;border-radius:12px;padding:12px;margin-top:8px}
-.reset-confirm[hidden]{display:none}.outcome-panel{margin-bottom:16px;border-left:4px solid var(--teal);background:#eef5ed}.outcome-panel[hidden],#branchIntro[hidden]{display:none}.outcome-panel h2{font-size:16px}.outcome-panel p{font-size:13px;margin-top:4px}.outcome-panel.bad-outcome{border-color:var(--red);background:#fbefec}.outcome-detail{font-size:12px!important;font-weight:650}.branch-intro{background:#f4faf4;border:1px solid #d4e4d6;border-radius:10px;padding:11px 12px;margin:0 0 12px;font-size:13px}.choice-back{border:0;background:none;color:var(--muted);padding:12px 8px;text-align:center;text-decoration:underline;text-underline-offset:3px}.reset-confirm button{border:1px solid var(--line);border-radius:7px;background:white;padding:7px 12px;margin:7px 6px 0 0}
-@media(max-width:720px){
- .header-inner{padding:14px 15px;gap:8px}.mark{width:36px;height:36px}.title{gap:9px}h1{font-size:20px}.subtitle{font-size:10px}.header-day strong{font-size:19px}
- main{padding:14px 12px 25px}.top{gap:8px;margin-bottom:12px;grid-template-columns:1.1fr 1fr}.panel{padding:15px;border-radius:13px}.stress-score strong{font-size:40px}.cash-value{font-size:23px}.meter{height:10px;margin-top:8px}
- .metrics{gap:7px;margin-bottom:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:9px 12px}.metric b{font-size:18px}.layout{grid-template-columns:1fr;gap:12px}.column{gap:12px}.section-head{margin-bottom:10px}h2{font-size:17px}.event{padding:13px}
- .choice{min-height:65px;padding:11px 12px}.bottom-bar{flex-wrap:wrap}
+.choices.branch .choice{min-height:49px;background:var(--card);padding:8px 12px}
+.choice-help{font-size:10px;color:var(--muted);margin:5px 1px 1px;line-height:1.3}
+.leave-note{font-size:11px;line-height:1.35;color:var(--muted);margin:-1px 0 5px}
+.choice-back{color:var(--teal);text-decoration:underline;text-underline-offset:2px;background:transparent;padding:2px 4px;font-size:12px;min-height:24px}
+.bottom-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;margin-top:4px;padding:1px 0 calc(3px + var(--safe));border-top:1px solid #e0e1db}
+.bottom-nav button{background:transparent;min-height:38px;color:#556b67;font-size:11px;font-weight:650;padding:5px 2px;line-height:1.3}
+.bottom-nav button:active{background:#e4e9e1;border-radius:7px}
+.gameover{background:#fbefea;border:1px solid #e4c3b7;border-radius:13px;padding:14px 15px}
+.gameover h2{font-size:19px;color:#8b3b37}.gameover p{font-size:13px;line-height:1.5;margin-top:5px}
+.retry{background:var(--teal);color:white;border-radius:9px;padding:10px 15px;font-weight:700;margin-top:10px;min-height:44px;width:100%}
+dialog{width:min(94vw,560px);max-height:min(87vh,760px);max-height:min(87dvh,760px);padding:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 55px #112d3540;overflow:hidden}
+dialog::backdrop{background:#152f36a0}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border-bottom:1px solid var(--line)}
+.dialog-head h2{font-size:17px;font-weight:750}.close-dialog{background:#edf0e9;min-height:36px;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:650}
+.dialog-body{max-height:calc(87vh - 62px);max-height:calc(87dvh - 62px);overflow-y:auto;overscroll-behavior:contain;padding:13px 15px 20px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.metric{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#f8f8f3}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{display:block;font-size:21px;line-height:1.4}.metric b small{font-size:12px;font-weight:500}.metric:last-child b{font-size:16px;margin:4px 0}
+.history,.roster{list-style:none;padding:0;display:grid}
+.history li{padding:9px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5}.history li:first-child{border-top:0}.history time{display:block;font-size:10px;color:var(--muted);font-weight:650;margin-bottom:2px}.history .incident{color:var(--red)}.history .positive{color:var(--teal)}
+details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-size:13px;font-weight:700;cursor:pointer}details[open] summary{margin-bottom:4px}
+.roster li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:7px 0;font-size:12px}.roster li span{color:var(--muted);text-align:right}.roster li strong{font-size:12px}
+.setting-copy{font-size:13px;line-height:1.65;margin-bottom:14px}
+.minor{font-size:13px;background:#f7ebe7;color:#a24b40;font-weight:700;padding:10px 14px;border-radius:9px}
+.reset-confirm{background:#fff8e9;border:1px solid #e4d5b7;padding:10px 12px;border-radius:10px;margin-top:10px}.reset-confirm p{font-size:13px}.reset-confirm button{border:1px solid var(--line);border-radius:7px;background:white;padding:8px 12px;margin:8px 6px 0 0;min-height:40px}
+@media(min-width:760px){
+ .game{max-width:680px}.header-inner{max-width:680px}.top{padding-inline:16px;gap:12px;padding-top:14px}.hud{padding:11px 15px}.stress-score strong{font-size:40px}.cash-value{font-size:34px}
+ .story{padding-inline:16px;gap:12px}.event-card{padding:16px}.event-card h2{font-size:21px}.event-card p{font-size:14px}.person .name,.person .trait{font-size:13px}
+ .dock{padding:10px 16px 0}.choices.daily{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{min-height:62px;padding:11px 13px}.choice strong{font-size:15px}.delta{font-size:12px}.choices.branch .choice{min-height:57px}
 }
-@media(max-width:360px){main{padding-inline:9px}.header-inner{padding-inline:12px}.mark{width:30px;height:30px}.title{gap:7px}.subtitle{font-size:9px}.header-day strong{font-size:17px}.panel{padding:12px}.cash-value{font-size:20px}.state-text{font-size:10px}.stress-label{font-size:11px}.choice{gap:5px;padding:10px}.delta{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+@media(max-width:360px){.header-inner{padding:9px 11px}.mark{width:24px;height:24px}h1{font-size:18px}.header-day strong{font-size:16px}.top{padding-inline:8px;gap:6px}.hud{padding:8px 9px}.stress-score strong{font-size:29px}.cash-value{font-size:24px}.stress-label,.cash-label,.state-text{font-size:10px}.story{padding-inline:8px}.event-card{padding:10px}.dock{padding-inline:8px}.choice{padding:7px 7px}.choice strong{font-size:13px}.delta{font-size:10px}.person .trait{font-size:11px}}
+@media(max-height:660px){.header-inner{padding-block:8px}.top{padding-top:7px;padding-bottom:4px}.hud{padding-block:6px}.stress-score strong{font-size:29px}.cash-value{font-size:25px}.story{gap:5px;padding-block:3px 5px}.event-card{padding-block:9px}.event-meta{margin-bottom:3px}.event-card h2{font-size:16px;margin-bottom:3px}.event-card p{font-size:12px}.people{gap:5px;margin-top:6px;padding-top:6px}.dock{padding-top:6px}.dock-head{margin-bottom:4px}.choices{gap:5px}.choice{min-height:48px;padding-block:7px}.choice-help{display:none}.bottom-nav{margin-top:3px}.bottom-nav button{min-height:33px}.outcome-panel{padding-block:6px}}
+@media(max-height:500px) and (min-width:560px){.game{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);max-width:960px}.top{grid-column:1 / -1}.story{grid-column:1;grid-row:2}.dock{grid-column:2;grid-row:2;overflow:auto;border-top:0;border-left:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}.choice:active{transform:none}}
 </style>
 </head>
 <body>
-<header><div class="header-inner"><div class="title"><div class="mark" aria-hidden="true"></div><div><h1>今日も、訪問。</h1><div class="subtitle">ブラック訪問看護ステーション勤務記</div></div></div><div class="header-day"><strong id="date">1日目</strong><span id="weekday">1週目・月曜日</span></div></div></header>
-<main>
-<section id="over" class="gameover" hidden role="status"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><button type="button" id="again" class="retry">もう一度挑戦する</button></section>
-<div class="top">
- <section class="panel stress-panel" id="stressPanel"><div class="flexline"><span class="stress-label">ストレス</span><span id="stressState" class="state-text">余裕あり</span></div><div class="stress-score"><strong id="stress">20</strong><span>/ 100</span></div><div class="meter" id="stressMeter" role="progressbar" aria-label="ストレス" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><i id="stressFill" style="width:20%"></i></div><p class="detail" id="stressDetail" style="margin-top:7px"></p></section>
- <section class="panel"><div class="cash-label">所持金</div><div class="cash-value" id="cash">¥30,000</div><p class="detail" id="cashDetail">生活費：毎日 −¥3,500</p><p class="detail" style="margin-top:5px" id="yesterday"></p></section>
-</div>
-<section class="metrics" aria-label="勤務状況">
- <div class="metric"><span>勤続日数</span><b id="days">0 <small>日</small></b></div>
- <div class="metric"><span>利用者</span><b id="patientCount">22 <small>名</small></b></div>
- <div class="metric"><span>出勤可能な看護師</span><b id="nurseCount">4 <small>名</small></b></div>
- <div class="metric"><span>ステーション経営</span><b id="station">安定</b></div>
-</section>
-<section id="outcomePanel" class="panel outcome-panel" hidden aria-live="polite"><h2 id="outcomeHeading">選んだ対応の結果</h2><p id="outcomeText"></p><p id="outcomeDetail" class="outcome-detail"></p></section>
-<div class="layout">
-<div class="column">
- <section class="panel" id="todayPanel">
-  <div class="section-head"><h2 id="todayHeading">今日の職場</h2><span class="kicker" id="todayVisits"></span></div>
-  <div class="event" id="eventCard"><div class="event-type" id="eventType"></div><h3 id="eventTitle"></h3><p id="eventText"></p><div class="event-impact" id="eventImpact"></div></div>
-  <div class="people" id="people"></div>
+<header><div class="header-inner"><div class="title"><div class="mark" aria-hidden="true"></div><h1>今日も、訪問。</h1></div><div class="header-day"><strong id="date">1日目</strong><span id="weekday">1週目・月曜日</span></div></div></header>
+<main class="game">
+ <div class="top" aria-label="プレイヤーの状態">
+  <section class="hud stress-panel" id="stressPanel"><div class="flexline"><span class="stress-label">ストレス</span><span id="stressState" class="state-text">余裕あり</span></div><div class="stress-score"><strong id="stress">20</strong><span>/ 100</span></div><div class="meter" id="stressMeter" role="progressbar" aria-label="ストレス" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><i id="stressFill" style="width:20%"></i></div><p class="hud-change detail" id="stressDetail"></p></section>
+  <section class="hud"><span class="cash-label">所持金</span><div class="cash-value" id="cash">¥30,000</div><p class="hud-change detail" id="yesterday"></p></section>
+ </div>
+ <div class="story" id="story" aria-label="今日の出来事">
+  <section id="over" class="gameover" hidden role="status"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><button type="button" id="again" class="retry">もう一度挑戦する</button></section>
+  <section id="outcomePanel" class="outcome-panel" hidden aria-live="polite"><h2 id="outcomeHeading">選んだ対応の結果</h2><p id="outcomeText"></p><p id="outcomeDetail" class="outcome-detail"></p></section>
+  <section id="todayPanel" aria-label="今日の職場">
+   <div class="event-card" id="eventCard">
+    <div class="event-meta"><span class="event-type" id="eventType"></span><span class="kicker" id="todayVisits"></span></div>
+    <h2 id="eventTitle"></h2><p id="eventText"></p><div class="event-impact" id="eventImpact"></div>
+    <div id="people" class="people"></div>
+   </div>
+  </section>
+ </div>
+ <section class="dock" id="actionPanel" aria-label="選択肢">
+  <div id="choiceArea">
+   <div class="dock-head"><h2 id="choiceHeading">今日の過ごし方</h2><div class="dock-right"><button id="backChoice" type="button" class="choice-back" hidden>戻る</button><span class="kicker" id="leaveDays"></span></div></div>
+   <div id="leaveNote" class="leave-note" hidden></div>
+   <div class="choices daily" id="choices"></div>
+   <p class="choice-help" id="choiceHelp">金額は生活費込み。勤務中のストレスは対応により変わります。</p>
+  </div>
+  <nav class="bottom-nav" aria-label="その他の情報"><button type="button" id="openHistory">勤務日誌</button><button type="button" id="openStation">職場情報</button><button type="button" id="openSettings">設定</button></nav>
  </section>
- <section class="panel" id="actionPanel"><div class="section-head"><h2 id="choiceHeading">今日の過ごし方</h2><span class="kicker" id="leaveDays"></span></div><div id="leaveNote" class="leave-note" hidden></div><div class="branch-intro" id="branchIntro" hidden></div><div class="choices" id="choices"></div><p class="detail" style="margin-top:10px" id="choiceHelp">金額は生活費を含む1日の収支。行動を選ぶと1日進みます。</p></section>
-</div>
-<div class="column">
- <section class="panel"><div class="section-head"><h2>勤務日誌</h2><span class="kicker">最高勤続 <b id="record">0</b> 日</span></div><ul id="history" class="history" aria-live="polite"></ul><details id="historyMore"><summary>過去の日誌を見る</summary><ul id="oldHistory" class="history"></ul></details></section>
- <section class="panel"><div class="section-head"><h2>ステーションの仲間</h2></div><p class="detail" id="rosterNote"></p>
-  <details><summary>同僚看護師の一覧</summary><ul id="nurses" class="roster"></ul></details>
-  <details><summary>利用者の一覧</summary><ul id="patients" class="roster"></ul></details>
- </section>
-</div>
-</div>
-<div class="bottom-bar"><div id="saveLabel">セーブはこの端末に自動保存。<br>※ 架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.3</div><button class="minor" id="reset">最初からやり直す</button></div>
-<div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button id="resetYes">やり直す</button><button id="resetNo">キャンセル</button></div>
 </main>
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+ <div class="dialog-head"><div><h2 id="historyTitle">勤務日誌</h2><p class="detail">最高勤続 <b id="record">0</b> 日</p></div><button type="button" class="close-dialog" data-close="historyDialog">閉じる</button></div>
+ <div class="dialog-body"><ul id="history" class="history"></ul><details id="historyMore"><summary>過去の日誌を見る</summary><ul id="oldHistory" class="history"></ul></details></div>
+</dialog>
+<dialog id="stationDialog" aria-labelledby="stationTitle">
+ <div class="dialog-head"><h2 id="stationTitle">職場情報</h2><button type="button" class="close-dialog" data-close="stationDialog">閉じる</button></div>
+ <div class="dialog-body"><section class="metrics" aria-label="勤務状況">
+  <div class="metric"><span>勤続日数</span><b id="days">0 <small>日</small></b></div>
+  <div class="metric"><span>利用者</span><b id="patientCount">22 <small>名</small></b></div>
+  <div class="metric"><span>出勤可能な看護師</span><b id="nurseCount">4 <small>名</small></b></div>
+  <div class="metric"><span>ステーション経営</span><b id="station">安定</b></div>
+ </section><p class="detail" id="rosterNote"></p><details><summary>同僚看護師の一覧</summary><ul id="nurses" class="roster"></ul></details><details><summary>利用者の一覧</summary><ul id="patients" class="roster"></ul></details></div>
+</dialog>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+ <div class="dialog-head"><h2 id="settingsTitle">設定</h2><button type="button" class="close-dialog" data-close="settingsDialog">閉じる</button></div>
+ <div class="dialog-body">
+  <p class="setting-copy">通常勤務の収入は1日6,000円、生活費は毎日3,500円です。ストレスが100になると休職し、再び限界に達すると退職する可能性があります。</p>
+  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.4</p>
+  <button type="button" class="minor" id="reset">最初からやり直す</button>
+  <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
+ </div>
+</dialog>
 <script>
 "use strict";
 const C={
@@ -570,7 +599,7 @@ function step(id,selection){
  const a=actions(s).find(x=>x.id===id);if(!a||a.disabled)return;
  const branch=a.work?scenarioFor(s):null;
  if(branch&&selection===undefined){
-  s.pending=id;save();render();$("actionPanel").scrollIntoView?.({block:"start",behavior:"smooth"});return;
+  s.pending=id;save();render();$("story").scrollTop=0;return;
  }
  if(branch&&(s.pending!==id||!Number.isInteger(selection)||!branch.options[selection]))return;
  const chosen=branch?chooseOutcome(s,selection):null;
@@ -612,14 +641,14 @@ function step(id,selection){
  }
  if(!s.finished){s.day++;if((s.day-1)%30===0){s.paidLeave=Math.min(C.paidLeaveMax,s.paidLeave+1);addLog(s,"新しい月。使用できる有休が1日増えた。","positive")}s.today=makeDay(s)}
  save();render();
- window.scrollTo(0,0);
+ $("story").scrollTop=0;
 }
 function personRow(kind,p,trait,description,effect){
  const row=document.createElement("div");row.className="person";
  const initial=document.createElement("div");initial.className="initial";initial.textContent=kind;
  const text=document.createElement("div");const title=document.createElement("div");title.className="name";title.textContent=p.name+(kind==="看"?" 看護師":" さん")+"／"+trait;
  const desc=document.createElement("div");desc.className="trait";desc.textContent=description;
- text.append(title,desc);const d=document.createElement("div");d.className="effect "+(effect>0?"bad":effect<0?"good":"");d.textContent="ストレス "+delta(effect);
+ text.append(title,desc);const d=document.createElement("div");d.className="effect "+(effect>0?"bad":effect<0?"good":"");d.textContent=delta(effect);d.setAttribute("aria-label","ストレス "+delta(effect));
  row.append(initial,text,d);return row;
 }
 function makeHistory(item){
@@ -637,35 +666,34 @@ function render(){
  $("stress").textContent=s.stress;$("stressState").textContent=inLeave?"休職中":s.stress>=85?"限界に近い":s.stress>=65?"かなり高い":s.stress>=40?"疲れが蓄積":"余裕あり";
  const color=s.stress>=75?"#b84e47":s.stress>=45?"#b97c3f":"#286d65";
  $("stressFill").style.width=s.stress+"%";$("stressFill").style.background=color;$("stressPanel").style.borderTopColor=color;$("stressMeter").setAttribute("aria-valuenow",String(s.stress));
- $("stressDetail").textContent=inLeave?"休職残り "+s.leave+"日":s.limitHits===0?"100に達すると休職":"再度100に達すると退職の可能性";
+ $("stressDetail").textContent=inLeave?"休職残り "+s.leave+"日":s.latest?"前日の増減 "+delta(s.latest.stress):"100で休職判定";
+ $("stressDetail").className="hud-change detail "+(s.latest?.stress>0?"bad":s.latest?.stress<0?"good":"");
  $("cash").textContent=yen(s.cash);$("cash").className="cash-value "+(s.cash<10000?"bad":"");
- $("cashDetail").textContent="生活費：毎日 −¥3,500";
- $("yesterday").textContent=s.latest?"前日の収支："+moneyDelta(s.latest.cash):"通常勤務：6,000円／日";
- $("yesterday").className="detail "+(s.latest?.cash<0?"bad":"");
+ $("yesterday").textContent=s.latest?"前日の収支 "+moneyDelta(s.latest.cash):"日給 ¥6,000";
+ $("yesterday").className="hud-change detail "+(s.latest?.cash<0?"bad":"");
  $("patientCount").innerHTML=numberLabel(s.patients.length,"名");
  const available=s.nurses.filter(n=>n.leave===0).length+(inLeave?0:1);
  $("nurseCount").innerHTML=numberLabel(available,"名");
  $("station").textContent=s.stationRisk>=16?"資金難":s.stationRisk>=8?"注意":"安定";$("station").className=s.stationRisk>=8?"bad":"";
  const last=s.lastDecision;
- $("outcomePanel").hidden=!last;
+ $("outcomePanel").hidden=!last||!!choiceScene;
  if(last){
-  $("outcomePanel").className="panel outcome-panel "+(last.stress>0?"bad-outcome":"");
-  $("outcomeHeading").textContent="前回の選択："+last.label;
+  $("outcomePanel").className="outcome-panel "+(last.stress>0?"bad-outcome":"");
+  $("outcomeHeading").textContent="前回の結果｜"+last.label;
   $("outcomeText").textContent=last.text;
-  $("outcomeDetail").textContent="ストレス補正 "+delta(last.stress)+(last.relation?" ／ "+last.nurseName+"看護師との関係 "+delta(last.relation):"")+(last.follow?" ／ 次回勤務の負担 "+delta(last.follow):"");
+  $("outcomeDetail").textContent="ストレス補正 "+delta(last.stress)+(last.relation?" ／ "+"同僚との関係 "+delta(last.relation):"")+(last.follow?" ／ 次回勤務の負担 "+delta(last.follow):"");
   $("outcomeDetail").className="outcome-detail "+(last.stress>0?"bad":"good");
  }
- $("todayHeading").textContent=inLeave?"休職中":isWeekend?"休日のステーション":"今日の職場";
- $("todayVisits").textContent=inLeave?"":(isWeekend?"出勤した場合 ":"訪問予定 ")+t.visits+"件";
+ $("todayVisits").textContent=inLeave?"休職中":(isWeekend?"出勤した場合 ":"訪問 ") +t.visits+"件";
  const card=$("eventCard"),event=currentEvent(s);
  if(inLeave){
-  card.className="event positive";$("eventType").textContent="休養";$("eventTitle").textContent="今日は仕事から離れる日";
+  card.className="event-card positive";$("eventType").textContent="休養";$("eventTitle").textContent="今日は仕事から離れる日";
   $("eventText").textContent="少しずつ気持ちを回復する時間。";$("eventImpact").textContent="ストレス −9";$("eventImpact").className="event-impact good";
   $("people").replaceChildren();
  }else{
-  card.className="event "+(t.incident?"incident":event[3]<0?"positive":"");
-  $("eventType").textContent=event[0];$("eventTitle").textContent=event[1];$("eventText").textContent=event[2];
-  $("eventImpact").textContent="訪問の負担 "+delta(t.workload)+" ／ 出来事 "+delta(event[3])+(isWeekend?" ／ 休日出勤 +5":"")+(t.follow?" ／ 前回対応の影響 "+delta(t.follow):"");
+  card.className="event-card "+(t.incident?"incident":event[3]<0?"positive":"");
+  $("eventType").textContent=event[0];$("eventTitle").textContent=event[1];$("eventText").textContent=choiceScene&&decisions[event[1]]?choiceScene.prompt:event[2];
+  $("eventImpact").textContent="イベントによるストレス "+delta(event[3])+(t.follow?" ／ 前回の影響 "+delta(t.follow):"");
   $("eventImpact").className="event-impact "+(event[3]>0?"bad":event[3]<0?"good":"");
   const patient=s.patients.find(p=>p.id===t.patientId),nurse=s.nurses.find(n=>n.id===t.nurseId);
   const nodes=[];
@@ -673,24 +701,27 @@ function render(){
   if(nurse){const type=nurseTypes[nurse.type],rel=relationOf(nurse);nodes.push(personRow("看",nurse,type[0],type[2]+(rel>0?" 関係は良好。":rel<0?" 関係は少し気まずい。":""),type[1]-rel))}
   $("people").replaceChildren(...nodes);
  }
- $("leaveDays").textContent=inLeave?"残り "+s.leave+"日":"有休 "+s.paidLeave+"日";
+ $("leaveDays").textContent=inLeave?"残り "+s.leave+"日":choiceScene?"":"有休 "+s.paidLeave+"日";
  $("leaveNote").hidden=!inLeave;$("leaveNote").textContent=inLeave?"休職中も生活費はかかります。期間が終わると自動的に復職します。":"";
  $("choiceHeading").textContent=s.finished?"勤務終了":choiceScene?"どう対応する？":"今日の過ごし方";
- $("branchIntro").hidden=!choiceScene;
- $("branchIntro").textContent=choiceScene?choiceScene.prompt:"";
- $("choiceHelp").textContent=s.finished?"":choiceScene?"結果は相手の性格や関係、職場の状況によって変わります。":"金額は生活費を含む収支。勤務のストレスは対応の選択によって変動します。";
+ $("backChoice").hidden=!choiceScene;
+ $("choiceHelp").textContent=choiceScene?"相手や職場の状況によって結果が変わります。":"金額は生活費込み。ストレスは目安です。";
+ $("choices").className="choices "+(choiceScene?"branch":"daily");
  if(choiceScene){
   const buttons=choiceScene.options.map((o,i)=>{
    const b=document.createElement("button");b.type="button";b.className="choice";
    const left=document.createElement("span"),title=document.createElement("strong"),note=document.createElement("span");title.textContent=o.label;note.className="choice-note";note.textContent=o.hint;left.append(title,note);b.append(left);
    b.addEventListener("click",()=>step(pending.id,i));return b;
   });
-  const back=document.createElement("button");back.type="button";back.className="choice-back";back.textContent="今日の過ごし方に戻る";back.addEventListener("click",()=>{s.pending=null;save();render()});
-  $("choices").replaceChildren(...buttons,back);
+  $("choices").replaceChildren(...buttons);
  }else $("choices").replaceChildren(...actions(s).map((a,i)=>{
   const b=document.createElement("button");b.type="button";b.className="choice "+(i===0?"primary":"");b.disabled=!!a.disabled;
-  const left=document.createElement("span"),title=document.createElement("strong"),note=document.createElement("span");title.textContent=a.label;note.className="choice-note";note.textContent=a.note+(a.work&&scenarioFor(s)?" 対応の選択あり。":"")+(a.id==="paid"&&a.disabled?"（有休なし）":a.id==="party"&&a.disabled?"（所持金不足）":"");left.append(title,note);
-  const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.cash>=0?"good":"bad";m.textContent=moneyDelta(a.cash);st.className=a.stress>0?"bad":a.stress<0?"good":"";st.textContent="ストレス "+delta(a.stress)+(a.work&&scenarioFor(s)?"（目安）":"");right.append(m,st);b.append(left,right);b.addEventListener("click",()=>step(a.id));return b
+  const title=document.createElement("strong");
+  title.textContent=a.id==="party"?"飲み会に行く":a.id==="rest"?"休日は休む":a.id==="requestLeave"?"休職を申し出る":a.label;
+  b.append(title);
+  const noteText=a.id==="paid"&&a.disabled?"有休なし":a.id==="party"&&a.disabled?"所持金不足":a.id==="requestLeave"?"7日間の休養・無給":"";
+  if(noteText){const note=document.createElement("span");note.className="choice-note";note.textContent=noteText;b.append(note)}
+  const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.cash>=0?"good":"bad";m.textContent=moneyDelta(a.cash);st.className=a.stress>0?"bad":a.stress<0?"good":"";st.textContent="ストレス "+delta(a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
  }));
  $("history").replaceChildren(...s.history.slice(0,6).map(makeHistory));
  $("oldHistory").replaceChildren(...s.history.slice(6).map(makeHistory));$("historyMore").hidden=s.history.length<=6;
@@ -698,13 +729,21 @@ function render(){
  $("nurses").replaceChildren(...s.nurses.map(n=>rosterRow(n.name,nurseTypes[n.type][0]+(n.leave>0?"（休職中）":"")+(relationOf(n)>0?"・良好":relationOf(n)<0?"・ぎくしゃく":""))));
  $("patients").replaceChildren(...s.patients.map(p=>rosterRow(p.name+" さん",patientTypes[p.type][0])));
  $("over").hidden=!s.finished;
+ $("todayPanel").hidden=s.finished;$("choiceArea").hidden=s.finished;
  if(s.finished){$("overDesc").textContent=s.reason+" 勤続 "+done+"日／所持金 "+yen(s.cash)+"／休職 "+s.leaveCount+"回。"}
  $("saveLabel").firstChild.textContent=saveOK?"セーブはこの端末に自動保存。":"この環境ではセーブできません。";
 }
+function openDialog(id){const dialog=$(id);if(!dialog.open)dialog.showModal()}
+function closeDialog(id){const dialog=$(id);if(dialog.open)dialog.close()}
+$("openHistory").addEventListener("click",()=>openDialog("historyDialog"));
+$("openStation").addEventListener("click",()=>openDialog("stationDialog"));
+$("openSettings").addEventListener("click",()=>openDialog("settingsDialog"));
+for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("click",()=>closeDialog(b.dataset.close));
+$("backChoice").addEventListener("click",()=>{state.pending=null;save();render();$("story").scrollTop=0});
 $("reset").addEventListener("click",()=>{$("resetConfirm").hidden=false});
-$("again").addEventListener("click",()=>{if(state.finished){state=makeState();save();render();window.scrollTo(0,0)}});
+$("again").addEventListener("click",()=>{if(state.finished){state=makeState();save();render();$("story").scrollTop=0}});
 $("resetNo").addEventListener("click",()=>{$("resetConfirm").hidden=true});
-$("resetYes").addEventListener("click",()=>{state=makeState();$("resetConfirm").hidden=true;save();render();window.scrollTo(0,0)});
+$("resetYes").addEventListener("click",()=>{state=makeState();$("resetConfirm").hidden=true;closeDialog("settingsDialog");save();render();$("story").scrollTop=0});
 save();render();
 </script>
 </body>
