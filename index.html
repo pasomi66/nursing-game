@@ -129,6 +129,17 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 .hud-change:empty{display:none}
 #choiceHelp{font-size:10px;margin-top:4px}
 @media(max-height:660px){.encounter-details{margin-top:4px;padding-top:1px}}
+
+.result-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.result-metrics>div{padding:10px;background:#fffefa;border:1px solid #e2d7cd;border-radius:9px}
+.result-metrics span{display:block;color:var(--muted);font-size:11px;line-height:1.2}
+.result-metrics strong{display:block;color:var(--ink);font-size:30px;line-height:1.25;font-variant-numeric:tabular-nums}
+.result-metrics small{font-size:13px;font-weight:600;margin-left:3px}
+.gameover .record-note{font-size:13px;font-weight:750;text-align:center;margin-top:9px;color:var(--muted)}
+.new-record .record-note{color:#8d621a}
+.new-record .result-metrics>div:last-child{background:#fff5d9;border-color:#dcc386}
+@media(prefers-reduced-motion:no-preference){.new-record .result-metrics>div:last-child{animation:record-pop .45s ease-out}.new-record .record-note{animation:record-pop .45s ease-out}@keyframes record-pop{0%{transform:scale(.96);opacity:.4}65%{transform:scale(1.035)}100%{transform:scale(1);opacity:1}}}
+@media(max-height:660px){.result-metrics{margin-top:8px}.result-metrics>div{padding:6px}.result-metrics strong{font-size:24px}}
 </style>
 </head>
 <body>
@@ -145,7 +156,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div class="skill-cell"><span>コミュ力</span><div><b id="skill-communication">0.00</b><small id="growth-communication" class="growth"></small></div></div>
  </div>
  <div class="story" id="story" aria-label="今日の出来事">
-  <section id="over" class="gameover" hidden role="status"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><button type="button" id="again" class="retry">もう一度挑戦する</button></section>
+  <section id="over" class="gameover" hidden aria-live="polite"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><div class="result-metrics"><div><span>今回の勤続</span><strong id="overDays">0<small>日</small></strong></div><div><span>最高勤続</span><strong id="overBest">0<small>日</small></strong></div></div><p class="record-note" id="overRecord"></p><button type="button" id="again" class="retry">もう一度（自動開始）</button></section>
   <section id="outcomePanel" class="outcome-panel" hidden aria-live="polite"><h2 id="outcomeHeading">選んだ対応の結果</h2><p id="outcomeText"></p><p id="outcomeDetail" class="outcome-detail"></p></section>
   <section id="todayPanel" aria-label="今日の職場">
    <div class="event-card" id="eventCard">
@@ -157,7 +168,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
  </div>
  <section class="dock" id="actionPanel" aria-label="選択肢">
   <div id="autoBar" class="auto-bar">
-   <div class="auto-controls"><span class="auto-label" title="7秒で1日進行">自動</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
+   <div class="auto-controls" id="autoControls"><span class="auto-label" title="7秒で1日進行">自動</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
    <p id="autoMessage" class="auto-message" hidden aria-live="polite"></p>
   </div>
   <div id="choiceArea">
@@ -190,11 +201,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.19 -->
+<!-- v1.20 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:2000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,majorChance:.90,majorStart:16,majorEscalation:12,majorMax:68,balance:4,startCash:30000,startStress:20,leaveLength:7
+ wage:6000,overtime:1000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,majorChance:.90,majorStart:20,majorEscalation:14,majorMax:68,balance:4,startCash:30000,startStress:20,leaveLength:7
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -532,15 +543,20 @@ const generalResponses={
  ])
 };
 const majorResponses={
+ incident:scene("重大な問題の報告と振り返りにどう向き合う？",[
+  option("事実を整理して報告する","安定した対応。負担を少し減らす。",result("経緯を整理して伝えられた。",-4,0,-2)),
+  option("同僚と一緒に整理する","協力を得られれば大きく回復。",result("一緒に整理でき、心強かった。",-12,1,-4),result("協力が得られず、負担が増えた。",6,-1,2),.65,true),
+  option("管理者に仕組みの改善を相談する","今後の負担も減らせるが、反発されることも。",result("職場全体で対策を考えることになった。",-16,0,-7),result("責任を問われ、気持ちがさらに重くなった。",8,0,3),.50)
+ ]),
  patient:scene("利用者・家族との重大なトラブルにどう向き合う？",[
-  option("経緯を整理して話を聞く","相手の言い分を確認する。",result("状況を整理でき、少し安心した。",-2),result("話がまとまらず、負担が残った。",4),.75),
-  option("管理者に同席を頼む","協力が得られれば負担を分けられる。",result("一緒に対応してもらえた。",-5,1,-1),result("同席してもらえず、対応が長引いた。",5,0,1),.65,true),
-  option("連携先と相談する","一人で抱え込まないようにする。",result("役割を整理できた。",-4,0,-2),result("調整に時間を取られた。",5,0,1),.58)
+  option("経緯を整理して話を聞く","安定した対応。負担を少し減らす。",result("状況を整理でき、少し安心した。",-4,0,-2)),
+  option("管理者に同席を頼む","協力を得られれば大きく回復。",result("一緒に対応してもらえた。",-12,1,-4),result("同席してもらえず、対応が長引いた。",6,0,2),.65,true),
+  option("連携先と相談する","役割を見直せるが、調整が難しいことも。",result("役割を整理でき、負担が軽くなった。",-16,0,-7),result("調整に時間を取られた。",8,0,3),.50)
  ]),
  colleague:scene("同僚との深刻な対立にどう対応する？",[
-  option("距離を取り、必要な業務を進める","衝突を避ける。",result("その場は乗り切ったが、気がかりが残った。",1)),
-  option("落ち着いて事情を伝える","相手の受け止め方次第。",result("少し誤解が解けた。",-5,1,-1),result("対立が続いてしまった。",5,-1,1),.60,true),
-  option("信頼できる職員に相談する","第三者の支えを求める。",result("話を聞いてもらい、少し落ち着いた。",-4,1),result("十分な協力が得られなかった。",2),.70,true)
+  option("距離を取り、必要な業務を進める","安定した対応。対立を避ける。",result("直接の衝突を避けられた。",-4,0,-2)),
+  option("落ち着いて事情を伝える","誤解を解ければ効果が大きいが、反発されることも。",result("誤解が解け、関係が改善した。",-16,1,-7),result("対立が続いてしまった。",8,-1,3),.50,true),
+  option("信頼できる職員に相談する","助けが得られれば大きく回復。",result("話を聞いてもらい、支えてもらえた。",-12,1,-4),result("十分な協力が得られなかった。",6,0,2),.70,true)
  ])
 };
 function scenarioFor(s){
@@ -582,7 +598,7 @@ function newPerson(s,kind){
  return {id:s.nextId++,name,type:rand(0,(kind==="patient"?patientTypes:nurseTypes).length-1),fatigue:rand(0,24),leave:0,tenure:0,relation:0};
 }
 function makeState(){
- let s={version:1,balance:C.balance,day:1,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,troubleDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoCadence:AUTO_MS,autoStressCarry:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
+ let s={version:1,balance:C.balance,day:1,previousRecord:record,autoDays:0,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,troubleDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoCadence:AUTO_MS,autoStressCarry:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
  for(let i=0;i<22;i++)s.patients.push(newPerson(s,"patient"));
  for(let i=0;i<3;i++)s.nurses.push(newPerson(s,"nurse"));
  // A mix of a helpful, a demanding, and a random colleague at the beginning.
@@ -661,6 +677,10 @@ state.autoStressCarry=Number.isInteger(state.autoStressCarry)?Math.max(-99,Math.
 state.autoNextAt=state.autoEnabled?state.autoNextAt:0;
 state.autoStopAt=state.autoEnabled?state.autoStopAt:0;
 state.autoReason=typeof state.autoReason==="string"?state.autoReason:"";
+state.previousRecord=Number.isSafeInteger(state.previousRecord)?Math.max(0,state.previousRecord):record;
+const inferredAutoDays=state.autoEnabled?AUTO_CATCHUP_LIMIT-Math.max(0,Math.floor((state.autoStopAt-state.autoNextAt)/AUTO_MS)+1):0;
+state.autoDays=Number.isSafeInteger(state.autoDays)?Math.max(0,Math.min(AUTO_CATCHUP_LIMIT,state.autoDays)):Math.max(0,Math.min(AUTO_CATCHUP_LIMIT,inferredAutoDays));
+state.leaveCount=Number.isSafeInteger(state.leaveCount)?Math.max(0,state.leaveCount):0;
 // Old saves keep progress, but their former fatigue phase becomes an event phase.
 const migratingTroubles=!Number.isInteger(state.troubleDays);
 if(migratingTroubles){
@@ -671,7 +691,10 @@ if(migratingTroubles){
 delete state.fatigueDays;
 state.troubleDays=state.leave>0||state.finished?0:Math.max(0,Math.min(5,state.troubleDays));
 for(const n of state.nurses)n.relation=Number.isFinite(n.relation)?Math.max(-3,Math.min(3,n.relation)):0;
-if(migratingTroubles&&state.troubleDays&&!state.pending&&!state.leaveOffer&&!state.finished)state.today=makeDay(state,true);
+const resumeTrouble=!state.troubleDays&&!state.leave&&!state.leaveOffer&&!state.finished&&(state.leaveCount>0||state.autoDays>=AUTO_CATCHUP_LIMIT);
+if(resumeTrouble)state.troubleDays=state.leaveCount>0?2:1;
+if((resumeTrouble||migratingTroubles)&&state.troubleDays&&!state.pending&&!state.leaveOffer&&!state.finished)state.today=makeDay(state,true);
+if(state.troubleDays||state.leave){state.autoEnabled=false;state.autoNextAt=0;state.autoStopAt=0;}
 function currentEvent(s){
  const t=s.today;
  if(!t.major)return (t.incident?incidentEvents:regularEvents)[t.index];
@@ -686,14 +709,14 @@ function save(){
 }
 function actions(s){
  if(s.finished)return [];
- if(s.leave>0)return [{id:"leave",label:"休職して過ごす",note:"今日は休養。収入はありません。",cash:-C.cost,stress:-9,work:false}];
- if(s.leaveOffer&&s.stress>=100)return [{id:"requestLeave",label:"休職する",note:"7日間の休養。期間中は収入なし。",cash:-C.cost,stress:-9,work:false}];
+ if(s.leave>0)return [{id:"leave",label:"休職の残り"+s.leave+"日を進める",note:"休職中は無給。",cash:-C.cost,stress:-9,work:false,leaveDays:s.leave}];
+ if(s.leaveOffer&&s.stress>=100)return [{id:"requestLeave",label:"7日間休職する",note:"今回限りの休職。期間中は無給。",cash:-C.cost,stress:-9,work:false,leaveDays:C.leaveLength}];
  const t=s.today,workBase=t.base,isWeekend=weekend(s.day),restBase=-10+(t.major&&t.offDuty?currentEvent(s)[3]:0);
  const basic=isWeekend?
  [{id:"rest",label:"休日はゆっくり休む",note:"仕事は休み、気持ちを整える。",cash:-C.cost,stress:restBase,work:false},
  {id:"work",label:"休日出勤する",note:"収入は増えるが、休めない一日になる。",cash:C.wage-C.cost,stress:workBase,work:true}]:
  [{id:"work",label:"定時で帰る",note:"通常勤務。今日予定の訪問をこなす。",cash:C.wage-C.cost,stress:workBase,work:true},
- {id:"overtime",label:"残業する",note:"追加収入 ¥2,000。定時勤務よりストレス +"+C.overtimeStress+"。",cash:C.wage+C.overtime-C.cost,stress:workBase+C.overtimeStress,work:true}];
+ {id:"overtime",label:"残業する",note:"追加収入 "+yen(C.overtime)+"。定時勤務よりストレス +"+C.overtimeStress+"。",cash:C.wage+C.overtime-C.cost,stress:workBase+C.overtimeStress,work:true}];
  const daily=t.recreation.map(id=>RECREATION.find(r=>r.id===id));
  for(const r of daily){
   basic.push({id:r.id,label:r.label,note:"費用 "+yen(r.cost)+"／気分転換 −"+r.recovery,cash:(isWeekend?0:C.wage)-C.cost-r.cost,stress:(isWeekend?restBase:workBase)-r.recovery,work:!isWeekend,recreation:true,recovery:r.recovery,cost:r.cost});
@@ -1021,6 +1044,7 @@ function autoBlocker(s){
  if(s.finished)return "勤務終了";
  if(s.leaveOffer)return "休職するか確認してください。";
  if(s.pending)return "イベントの対応を選んでください";
+ if(s.troubleDays||s.leave||s.autoDays>=AUTO_CATCHUP_LIMIT)return "手動で攻略してください。";
  if(s.stress>=95)return "ストレス95以上のため停止。行動を選んでください。";
  if(s.stationRisk>=23)return "ステーションが資金難のため停止。";
  const a=automaticAction(s);
@@ -1044,10 +1068,12 @@ function pauseAuto(s,message="",natural=false){
 }
 function renderAuto(){
  const s=state,remaining=Math.max(0,Math.ceil((s.autoStopAt-Date.now())/1000)),clock=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
- $("autoBar").hidden=s.finished||s.leaveOffer;
+ const manualPhase=!!(s.troubleDays||s.leave||s.autoDays>=AUTO_CATCHUP_LIMIT);
+ $("autoControls").hidden=manualPhase;
+ $("autoBar").hidden=s.finished||s.leaveOffer||(manualPhase&&!s.autoReason);
  $("styleWork").setAttribute("aria-pressed",String(s.autoStyle==="work"));
  $("styleOvertime").setAttribute("aria-pressed",String(s.autoStyle==="overtime"));
- $("autoToggle").disabled=s.finished||!!s.pending||s.leaveOffer;
+ $("autoToggle").disabled=s.finished||!!s.pending||s.leaveOffer||manualPhase;
  $("autoToggle").setAttribute("aria-pressed",String(s.autoEnabled));
  $("autoToggle").textContent=s.autoEnabled?"停止 "+clock:"自動開始";
  $("autoMessage").hidden=!s.autoReason;
@@ -1058,18 +1084,18 @@ function setAutoStyle(style){
  state.autoStyle=style;
  if(state.autoEnabled){
   const why=autoBlocker(state);
-  if(why)pauseAuto(state,why,true);else state.autoNextAt=Date.now()+AUTO_MS;
+  if(why)pauseAuto(state,why,true);
  }else state.autoReason="";
  save();render();
 }
 function toggleAuto(){
  const s=state;
- if(s.finished||s.pending||s.leaveOffer)return;
+ if(s.finished||s.pending||s.leaveOffer||s.troubleDays||s.leave||s.autoDays>=AUTO_CATCHUP_LIMIT)return;
  if(s.autoEnabled)pauseAuto(s);
  else{
   const why=autoBlocker(s);
   if(why)pauseAuto(s,why);
-  else{const now=Date.now();s.autoEnabled=true;s.autoNextAt=now+AUTO_MS;s.autoStopAt=now+AUTO_SESSION_MS;s.autoReason=""}
+  else{const now=Date.now();s.autoEnabled=true;s.autoNextAt=now+AUTO_MS;s.autoStopAt=now+(AUTO_CATCHUP_LIMIT-s.autoDays)*AUTO_MS;s.autoReason=""}
  }
  save();renderAuto();
 }
@@ -1129,13 +1155,29 @@ function finish(s,reason){
 }
 function resolveStressLimit(s){
  s.limitHits++;
- if(rng()<.25){finish(s,"ストレスが限界に達し、退職することになった。");}
+ if(s.leaveCount>=1){finish(s,"再びストレスが限界に達し、退職することになった。");}
+ else if(rng()<.25){finish(s,"ストレスが限界に達し、退職することになった。");}
  else{
   s.leaveOffer=true;
   addLog(s,"ストレスが限界に達した。休職の選択が可能になった。","incident");
  }
 }
 function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
+ const s=state;
+ if((id==="leave"||id==="requestLeave")&&!automatic&&!s.finished&&actions(s).some(a=>a.id===id)){
+  const beforeDay=s.day,beforeCash=s.cash,beforeStress=s.stress;
+  pauseAuto(s);
+  advanceDay(id,undefined,false,0,true);
+  while(s.leave>0&&!s.finished)advanceDay("leave",undefined,false,0,true);
+  const days=s.day-beforeDay+(s.finished?1:0);
+  s.latest={cash:s.cash-beforeCash,stress:s.stress-beforeStress,label:days+"日間の休職",recovery:0,batchLeave:days};
+  if(!s.finished)s.autoReason="復職しました。これからは手動で攻略します。";
+  if(!quiet){save();render();$("story").scrollTop=0}
+  return;
+ }
+ advanceDay(id,selection,automatic,nextAutoAt,quiet);
+}
+function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  const s=state;if(s.finished||(s.leaveOffer&&automatic))return;
  const a=actions(s).find(x=>x.id===id);if(!a||a.disabled)return;
  const branch=a.work?scenarioFor(s):null;
@@ -1160,7 +1202,7 @@ function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
   addLog(s,"対応："+label+"。"+outcome.text+"（ストレス補正 "+delta(outcome.stress)+"）",outcome.stress>0?"incident":"positive");
  }
  if(id==="requestLeave"){s.leaveOffer=false;s.troubleDays=0;s.leave=C.leaveLength-1;s.leaveCount++;addLog(s,"休職を選択した。7日間の休養を取る。","normal")}
- else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0)addLog(s,"休職期間が終了し、明日から復職する。","positive")}
+ else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0){s.troubleDays=2;addLog(s,"休職期間が終了した。復職後も重大な問題への対応が続く。","positive")}}
  if(a.work){
   const event=currentEvent(s);
   const patient=s.patients.find(p=>p.id===s.today.patientId),nurse=s.nurses.find(n=>n.id===s.today.nurseId);
@@ -1170,7 +1212,7 @@ function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  }else if(s.today.major&&s.today.offDuty&&id!=="leave"&&id!=="requestLeave"){
   const event=currentEvent(s);addLog(s,event[1]+"："+event[2],"incident");
  }
- addLog(s,a.label+"。収支 "+moneyDelta(a.cash)+"／ストレス "+delta(s.stress-wasStress)+(a.recreation?"（回復効果 −"+a.recovery+"）":"")+"。",a.stress<0?"positive":"normal");
+ addLog(s,(a.leaveDays?"休職して過ごした":a.label)+"。収支 "+moneyDelta(a.cash)+"／ストレス "+delta(s.stress-wasStress)+(a.recreation?"（回復効果 −"+a.recovery+"）":"")+"。",a.stress<0?"positive":"normal");
  s.latest={cash:a.cash,stress:s.stress-wasStress,label:a.label,recovery:a.recreation?a.recovery:0};
  growSkills(s);
  if(s.cash<0)finish(s,"所持金が底をつき、個人の生活が破綻した。");
@@ -1179,11 +1221,12 @@ function step(id,selection,automatic=false,nextAutoAt=0,quiet=false){
   evolve(s);
   if(s.stationRisk>=24)finish(s,"利用者数に比べて人員が多い状態が続き、ステーションが経営破綻した。");
  }
- if(!s.finished){if(s.troubleDays&&!s.leaveOffer&&!s.leave)s.troubleDays=Math.min(5,s.troubleDays+1);s.day++;s.today=makeDay(s)}
+ if(automatic&&id!=="leave"&&id!=="requestLeave")s.autoDays=Math.min(AUTO_CATCHUP_LIMIT,s.autoDays+1);
+ if(!s.finished){if(s.troubleDays&&!s.leaveOffer&&!s.leave&&id!=="leave"&&id!=="requestLeave")s.troubleDays=Math.min(5,s.troubleDays+1);s.day++;s.today=makeDay(s)}
  if(s.finished)pauseAuto(s);
  else if(s.leaveOffer)pauseAuto(s,"休職を選択してください。");
  else if(s.autoEnabled){
-  const why=autoBlocker(s);
+  const why=s.autoDays>=AUTO_CATCHUP_LIMIT?"約7分の自動進行が終了しました。":autoBlocker(s);
   if(why)pauseAuto(s,why,true);
   else s.autoNextAt=automatic?nextAutoAt:Date.now()+AUTO_MS;
  }
@@ -1213,21 +1256,21 @@ function render(){
  $("stress").textContent=s.stress;$("stressState").textContent=inLeave?"休職中":atLimit?"限界":"";$("stressState").hidden=!inLeave&&!atLimit;
  const color=s.stress>=75?"#b84e47":s.stress>=45?"#b97c3f":"#286d65";
  $("stressFill").style.width=s.stress+"%";$("stressFill").style.background=color;$("stressPanel").style.borderTopColor=color;$("stressMeter").setAttribute("aria-valuenow",String(s.stress));
- $("stressDetail").textContent=inLeave?"休職残り "+s.leave+"日":atLimit?"休職を選択可能":s.latest?"前日 "+delta(s.latest.stress):"";
+ $("stressDetail").textContent=inLeave?"休職残り "+s.leave+"日":atLimit?"休職を選択可能":s.latest?(s.latest.batchLeave?"休職 ":"前日 ")+delta(s.latest.stress):"";
  $("stressDetail").className="hud-change detail "+(s.latest?.stress>0?"bad":s.latest?.stress<0?"good":"");
  if(!inLeave&&!atLimit&&s.latest?.recovery){
   $("stressDetail").textContent="前日 "+delta(s.latest.stress)+"／";
   const relief=document.createElement("span");relief.className="good";relief.textContent="回復 −"+s.latest.recovery;$("stressDetail").append(relief);
  }
  $("cash").textContent=yen(s.cash);$("cash").className="cash-value "+(s.cash<10000?"bad":"");
- $("yesterday").textContent=s.latest?"前日 "+moneyDelta(s.latest.cash):"";
+ $("yesterday").textContent=s.latest?(s.latest.batchLeave?"休職 ":"前日 ")+moneyDelta(s.latest.cash):"";
  $("yesterday").className="hud-change detail "+(s.latest?.cash<0?"bad":"");
  $("patientCount").innerHTML=numberLabel(s.patients.length,"名");
  const available=s.nurses.filter(n=>n.leave===0).length+(inLeave?0:1);
  $("nurseCount").innerHTML=numberLabel(available,"名");
  $("station").textContent=s.stationRisk>=16?"資金難":s.stationRisk>=8?"注意":"安定";$("station").className=s.stationRisk>=8?"bad":"";
  const last=s.lastDecision;
- $("outcomePanel").hidden=!last||last.automatic||!!choiceScene||atLimit;
+ $("outcomePanel").hidden=s.finished||!last||last.automatic||!!choiceScene||atLimit;
  if(last){
   $("outcomePanel").className="outcome-panel "+(last.stress>0?"bad-outcome ":"")+(last.automatic?"auto-outcome":"");
   $("outcomeHeading").textContent="前回の対応："+last.label;
@@ -1242,11 +1285,11 @@ function render(){
 
  if(atLimit){
   card.className="event-card incident";$("eventType").textContent="勤務継続の危機";$("eventTitle").textContent="ストレスが100に達した";
-  $("eventText").textContent="退職せず、7日間休職することができる。";$("eventImpact").textContent="休職中は無給・生活費は発生";$("eventImpact").className="event-impact bad";
+  $("eventText").textContent="今回限り、7日間休職できる。次に限界を迎えると退職となる。";$("eventImpact").textContent="無給／生活費 "+yen(C.cost*C.leaveLength);$("eventImpact").className="event-impact bad";
   $("people").replaceChildren();
  }else if(inLeave){
   card.className="event-card positive";$("eventType").textContent="休養";$("eventTitle").textContent="今日は仕事から離れる日";
-  $("eventText").textContent="少しずつ気持ちを回復する時間。";$("eventImpact").textContent="ストレス −9";$("eventImpact").className="event-impact good";
+  $("eventText").textContent="少しずつ気持ちを回復する時間。";$("eventImpact").textContent="残り "+s.leave+"日分をまとめて進める";$("eventImpact").className="event-impact good";
   $("people").replaceChildren();
  }else{
   card.className="event-card "+(t.major||t.incident?"incident":event[3]<0?"positive":"");
@@ -1278,9 +1321,9 @@ function render(){
   if(a.recreation)b.setAttribute("aria-label",a.label+"。"+a.note);
   title.textContent=a.id==="rest"?"休日は休む":a.label;
   b.append(title);
-  const noteText=a.recreation&&a.disabled?"所持金不足":a.id==="requestLeave"?"7日間の休養・無給":"";
+  const noteText=a.recreation&&a.disabled?"所持金不足":a.leaveDays?"無給・一括進行":"";
   if(noteText){const note=document.createElement("span");note.className="choice-note";note.textContent=noteText;b.append(note)}
-  const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.recreation?"bad":a.cash>=0?"good":"bad";m.textContent=a.recreation?"費用 "+yen(a.cost):moneyDelta(a.cash);st.className=a.recreation?"good":a.stress>0?"bad":a.stress<0?"good":"";st.textContent=a.recreation?"回復 −"+a.recovery:"ストレス "+delta(a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
+  const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.recreation?"bad":a.cash>=0?"good":"bad";m.textContent=a.recreation?"費用 "+yen(a.cost):moneyDelta(a.cash*(a.leaveDays||1));st.className=a.recreation?"good":a.stress>0?"bad":a.stress<0?"good":"";st.textContent=a.recreation?"回復 −"+a.recovery:"ストレス "+delta(a.leaveDays?Math.max(-s.stress,a.stress*a.leaveDays):a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
  }));
  $("history").replaceChildren(...s.history.slice(0,6).map(makeHistory));
  $("oldHistory").replaceChildren(...s.history.slice(6).map(makeHistory));$("historyMore").hidden=s.history.length<=6;
@@ -1289,7 +1332,14 @@ function render(){
  $("patients").replaceChildren(...s.patients.map(p=>rosterRow(p.name+" さん",patientTypes[p.type][0])));
  $("over").hidden=!s.finished;
  $("todayPanel").hidden=s.finished;$("choiceArea").hidden=s.finished;
- if(s.finished){$("overDesc").textContent=s.reason+" 勤続 "+done+"日／所持金 "+yen(s.cash)+"／休職 "+s.leaveCount+"回。"}
+ if(s.finished){
+  const newBest=done>s.previousRecord;
+  $("over").className="gameover"+(newBest?" new-record":"");
+  $("overDesc").textContent=s.reason;
+  $("overDays").innerHTML=numberLabel(done,"日");
+  $("overBest").innerHTML=numberLabel(Math.max(record,done),"日");
+  $("overRecord").textContent=newBest?(s.previousRecord?"最高記録更新！ ＋"+(done-s.previousRecord)+"日":"初記録達成！"):"最高記録更新まであと "+Math.max(1,s.previousRecord-done+1)+"日";
+ }else $("over").className="gameover";
  $("saveWarning").hidden=saveOK;
 }
 function openDialog(id){const dialog=$(id);if(!dialog.open)dialog.showModal()}
@@ -1303,7 +1353,7 @@ $("openSettings").addEventListener("click",()=>{if(state.autoEnabled){pauseAuto(
 for(const b of document.querySelectorAll("[data-close]"))b.addEventListener("click",()=>closeDialog(b.dataset.close));
 $("backChoice").addEventListener("click",()=>{state.pending=null;state.autoReason="";save();render();$("story").scrollTop=0});
 $("reset").addEventListener("click",()=>{$("resetConfirm").hidden=false});
-$("again").addEventListener("click",()=>{if(state.finished){state=makeState();save();render();$("story").scrollTop=0}});
+$("again").addEventListener("click",()=>{if(state.finished){const style=state.autoStyle;state=makeState();state.autoStyle=style;toggleAuto();save();render();$("story").scrollTop=0}});
 $("resetNo").addEventListener("click",()=>{$("resetConfirm").hidden=true});
 $("resetYes").addEventListener("click",()=>{state=makeState();$("resetConfirm").hidden=true;closeDialog("settingsDialog");save();render();$("story").scrollTop=0});
 save();render();
