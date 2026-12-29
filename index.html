@@ -169,7 +169,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <p class="setting-copy">自動進行は1分で1日、約7分で一時停止します。平日は選んだ勤務スタイル、休日は休息、通常イベントは先頭の対応で進みます。重大なインシデントやストレス95以上、限界に達する恐れ、資金不足の場合は早めに止まります。画面を離れても復帰時に最大7日分進みます。</p>
   <p class="setting-copy">気分転換は毎日6種類から2種類が登場します。平日は定時勤務後、休日は休息に加えて気分転換します。ボタンの収支とストレスは一日分の合計（勤務中の対応による変動を除く）です。</p>
   <p class="setting-copy">看護スキル・ストレス耐性・コミュ力は毎日それぞれ0.01〜0.99成長します（上限9,999.00）。ゲームの判定には影響しません。</p>
-  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.8</p>
+  <p class="setting-copy" id="saveLabel">セーブはこの端末に自動保存。<br>架空の職場を題材にしたゲームです。実際の勤務・医療・生活の基準ではありません。<br>v1.9</p>
   <button type="button" class="minor" id="reset">最初からやり直す</button>
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
@@ -177,7 +177,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 <script>
 "use strict";
 const C={
- wage:6000,overtime:2000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,balance:4,startCash:30000,startStress:20,leaveLength:7,paidLeaveMax:3
+ wage:6000,overtime:2000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,balance:4,startCash:30000,startStress:20,leaveLength:7
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -520,7 +520,7 @@ function newPerson(s,kind){
  return {id:s.nextId++,name,type:rand(0,(kind==="patient"?patientTypes:nurseTypes).length-1),fatigue:rand(0,24),leave:0,tenure:0,relation:0};
 }
 function makeState(){
- let s={version:1,balance:C.balance,day:1,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,paidLeave:2,leaveCount:0,limitHits:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
+ let s={version:1,balance:C.balance,day:1,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveCount:0,limitHits:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
  for(let i=0;i<22;i++)s.patients.push(newPerson(s,"patient"));
  for(let i=0;i<3;i++)s.nurses.push(newPerson(s,"nurse"));
  // A mix of a helpful, a demanding, and a random colleague at the beginning.
@@ -574,6 +574,7 @@ if(state.balance!==C.balance){
 state.follow=Number.isFinite(state.follow)?state.follow:0;
 state.today.follow=Number.isFinite(state.today.follow)?state.today.follow:0;
 state.pending=state.pending??null;state.lastDecision=state.lastDecision??null;
+delete state.paidLeave;
 // Preserve the day's choices across reloads and older pending drinking-party decisions.
 if(!validRecreation(state.today.recreation)){
  state.today.recreation=drawRecreation(null,state.pending==="party"?"party":null);
@@ -608,7 +609,6 @@ function actions(s){
  for(const r of daily){
   basic.push({id:r.id,label:r.label,note:"費用 "+yen(r.cost)+"／気分転換 −"+r.recovery,cash:(isWeekend?0:C.wage)-C.cost-r.cost,stress:(isWeekend?-10:workBase)-r.recovery,work:!isWeekend,recreation:true});
  }
- if(!isWeekend)basic.push({id:"paid",label:"有休を取る",note:"今日の業務を休む。通常勤務分の給与あり。",cash:C.wage-C.cost,stress:-16,work:false,disabled:s.paidLeave===0});
  if(s.stress>=70)basic.push({id:"requestLeave",label:"休職を申し出る",note:"7日間の休養。期間中は収入なし。",cash:-C.cost,stress:-9,work:false});
  return basic.map(a=>({...a,disabled:!!(a.disabled||(a.recreation&&s.cash+a.cash<0))}));
 }
@@ -772,7 +772,6 @@ function step(id,selection,automatic=false,nextAutoAt=0){
   s.lastDecision={label,automatic,text:outcome.text,stress:outcome.stress,relation:relationChange,follow:outcome.follow,nurseName:nurse?.name||""};
   addLog(s,"対応："+label+"。"+outcome.text+"（ストレス補正 "+delta(outcome.stress)+"）",outcome.stress>0?"incident":"positive");
  }
- if(id==="paid")s.paidLeave--;
  if(id==="requestLeave"){s.leave=C.leaveLength-1;s.leaveCount++;addLog(s,"自分から休職を申し出た。7日間の休養を取る。","normal")}
  else if(id==="leave"){s.leave--;if(s.leave===0)addLog(s,"休職期間が終了し、明日から復職する。","positive")}
  if(a.work){
@@ -796,7 +795,7 @@ function step(id,selection,automatic=false,nextAutoAt=0){
   evolve(s);
   if(s.stationRisk>=24)finish(s,"利用者数に比べて人員が多い状態が続き、ステーションが経営破綻した。");
  }
- if(!s.finished){s.day++;if((s.day-1)%30===0){s.paidLeave=Math.min(C.paidLeaveMax,s.paidLeave+1);addLog(s,"新しい月。使用できる有休が1日増えた。","positive")}s.today=makeDay(s)}
+ if(!s.finished){s.day++;s.today=makeDay(s)}
  if(s.finished)pauseAuto(s);
  else if(s.autoEnabled){
   const why=autoBlocker(s);
@@ -865,7 +864,7 @@ function render(){
   if(nurse){const type=nurseTypes[nurse.type],rel=relationOf(nurse);nodes.push(personRow("看",nurse,type[0],type[2]+(rel>0?" 関係は良好。":rel<0?" 関係は少し気まずい。":""),type[1]-rel))}
   $("people").replaceChildren(...nodes);
  }
- $("leaveDays").textContent=inLeave?"残り "+s.leave+"日":choiceScene?"":"有休 "+s.paidLeave+"日";
+ $("leaveDays").textContent=inLeave?"残り "+s.leave+"日":"";
  $("leaveNote").hidden=!inLeave;$("leaveNote").textContent=inLeave?"休職中も生活費はかかります。期間が終わると自動的に復職します。":"";
  $("choiceHeading").textContent=s.finished?"勤務終了":choiceScene?"どう対応する？":"今日の過ごし方";
  $("backChoice").hidden=!choiceScene;
@@ -884,7 +883,7 @@ function render(){
   if(a.recreation)b.setAttribute("aria-label",a.label+"。"+a.note+"。一日の収支 "+moneyDelta(a.cash)+"、ストレス "+delta(a.stress));
   title.textContent=a.id==="rest"?"休日は休む":a.id==="requestLeave"?"休職を申し出る":a.label;
   b.append(title);
-  const noteText=a.id==="paid"&&a.disabled?"有休なし":a.recreation&&a.disabled?"所持金不足":a.id==="requestLeave"?"7日間の休養・無給":"";
+  const noteText=a.recreation&&a.disabled?"所持金不足":a.id==="requestLeave"?"7日間の休養・無給":"";
   if(noteText){const note=document.createElement("span");note.className="choice-note";note.textContent=noteText;b.append(note)}
   const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.cash>=0?"good":"bad";m.textContent=moneyDelta(a.cash);st.className=a.stress>0?"bad":a.stress<0?"good":"";st.textContent="ストレス "+delta(a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
  }));
