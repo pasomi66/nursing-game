@@ -110,12 +110,25 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 @media(max-height:500px) and (min-width:560px){.game{grid-template-rows:auto auto minmax(0,1fr)}.skill-strip{grid-column:1 / -1;grid-row:2}.story,.dock{grid-row:3}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}.choice:active{transform:none}}
  .flavor-line{flex:none;margin:0 12px 5px;padding:3px 8px;border-left:2px solid #9aaea1;background:#e9ede5;border-radius:4px;color:#465e55;font-size:11px;font-weight:600;line-height:1.4;min-height:21px;text-align:left;overflow-wrap:anywhere}
- .flavor-line[data-band="2"],.flavor-line[data-band="3"]{background:#f1e9d9;border-left-color:#c29a5d;color:#76552f}
+ .flavor-line[data-band="3"]{background:#f1e9d9;border-left-color:#c29a5d;color:#76552f}
  .flavor-line[data-band="4"],.flavor-line[data-band="5"]{background:#f6e7e1;border-left-color:#c67c70;color:#854841}
  @media(min-width:760px){.flavor-line{margin-inline:16px;font-size:12px}}
  @media(max-width:360px){.flavor-line{margin-inline:8px;padding-inline:7px}}
  @media(max-height:660px){.flavor-line{margin-bottom:3px;padding-block:2px;min-height:19px}}
  @media(max-height:500px) and (min-width:560px){.game{grid-template-rows:auto auto auto minmax(0,1fr)}.flavor-line{grid-column:1 / -1;grid-row:2}.skill-strip{grid-row:3}.story,.dock{grid-row:4}}
+
+/* Compact everyday view. Character information remains one tap away. */
+.encounter-details{margin-top:7px;border-top:1px solid var(--line);padding-top:3px}
+.encounter-details summary{font-size:11px;font-weight:650;color:var(--muted);cursor:pointer;line-height:1.5;padding:3px 0;list-style-position:inside}
+.encounter-details .people{margin-top:3px;padding-top:6px;border-top:0}
+.flavor-line{font-weight:500}
+.outcome-panel{padding:7px 10px}
+.outcome-panel h2{font-size:11px;color:var(--muted)}
+.outcome-panel p{margin-top:2px}
+.outcome-detail{font-size:10px!important}
+.hud-change:empty{display:none}
+#choiceHelp{font-size:10px;margin-top:4px}
+@media(max-height:660px){.encounter-details{margin-top:4px;padding-top:1px}}
 </style>
 </head>
 <body>
@@ -138,17 +151,17 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
    <div class="event-card" id="eventCard">
     <div class="event-meta"><span class="event-type" id="eventType"></span><span class="kicker" id="todayVisits"></span></div>
     <h2 id="eventTitle"></h2><p id="eventText"></p><div class="event-impact" id="eventImpact"></div>
-    <div id="people" class="people"></div>
+    <details id="encounterDetails" class="encounter-details"><summary>利用者・同僚の詳細</summary><div id="people" class="people"></div></details>
    </div>
   </section>
  </div>
  <section class="dock" id="actionPanel" aria-label="選択肢">
   <div id="autoBar" class="auto-bar">
-   <div class="auto-controls"><span class="auto-label">自動・7秒/日</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
+   <div class="auto-controls"><span class="auto-label" title="7秒で1日進行">自動</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
    <p id="autoMessage" class="auto-message" hidden aria-live="polite"></p>
   </div>
   <div id="choiceArea">
-   <div class="dock-head"><h2 id="choiceHeading">今日の過ごし方</h2><div class="dock-right"><button id="backChoice" type="button" class="choice-back" hidden>戻る</button><span class="kicker" id="leaveDays"></span></div></div>
+   <div class="dock-head" id="dockHead" hidden><h2 id="choiceHeading">今日の過ごし方</h2><div class="dock-right"><button id="backChoice" type="button" class="choice-back" hidden>戻る</button><span class="kicker" id="leaveDays"></span></div></div>
    <div id="leaveNote" class="leave-note" hidden></div>
    <div class="choices daily" id="choices"></div>
    <p class="choice-help" id="choiceHelp">気分転換の費用・回復は定時勤務（休日は休息）に追加。</p>
@@ -177,7 +190,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.18 -->
+<!-- v1.19 -->
 <script>
 "use strict";
 const C={
@@ -709,7 +722,7 @@ function growSkills(s){
  }
 }
 function skillNumber(n){return (n/100).toFixed(2)}
-// Flavor only: 30 entries per stress band. No effect on any game calculation.
+// Flavor only: 240 entries across six stress bands. No effect on any game calculation.
 const STRESS_FLAVORS=[
  [
   "今日は目覚ましより先に起きた。",
@@ -744,6 +757,70 @@ const STRESS_FLAVORS=[
   "何もない時間を心地よく感じた。"
  ],
  [
+  "朝のコーヒーにほっとした。",
+  "今日は髪がきれいにまとまった。",
+  "子どもの笑顔に元気をもらった。",
+  "お気に入りのリップを塗った。",
+  "好きな香りに包まれて気分がいい。",
+  "大好きなパンを朝食に食べた。",
+  "子どもの成長を感じてうれしくなった。",
+  "家族と笑い合う時間があった。",
+  "通り道の花がきれいに咲いていた。",
+  "久しぶりに好きな服を着た。",
+  "帰りに聴く音楽が楽しみになった。",
+  "お気に入りのマグカップで一息。",
+  "家族の「ありがとう」がうれしかった。",
+  "台所に好きな香りが広がった。",
+  "久しぶりに友達と笑い合った。",
+  "ちょっといいことがありそうな朝だ。",
+  "小さな達成感がうれしい。",
+  "子どもにかわいい手紙をもらった。",
+  "温かいお茶に心がなごんだ。",
+  "家族と次の休みの話で盛り上がった。",
+  "鏡を見たら自然に笑顔になった。",
+  "夜のドラマが待ち遠しい。",
+  "肌がつるっとして気分がいい。",
+  "仕事着をすっきり着こなせた。",
+  "お弁当がきれいに詰められた。",
+  "好きな曲が頭から離れない。",
+  "家族とおいしいご飯を囲んだ。",
+  "今日も小さな幸せを見つけた。",
+  "お気に入りの靴で出かけた。",
+  "温かい布団に幸せを感じた。"
+ ],
+ [
+  "子どもの寝顔を見て癒やされた。",
+  "家族の優しさが心に染みた。",
+  "自分に似合う髪型が見つかった。",
+  "気分転換に好きな曲を流した。",
+  "帰宅したら温かいご飯が待っていた。",
+  "友人のメッセージに笑顔になった。",
+  "好きな動画に思わず笑った。",
+  "子どもとくだらない話で笑った。",
+  "お気に入りの入浴剤でほっとした。",
+  "小さな目標をひとつ達成した。",
+  "利用者さんの感謝の言葉が心に残った。",
+  "同僚との何気ない会話が楽しかった。",
+  "自分へのご褒美を考えてわくわくした。",
+  "ちょっとした親切に心が温まった。",
+  "夜空を見上げてほっとした。",
+  "今日も自分なりによく頑張れた。",
+  "好きな番組の続きが楽しみだ。",
+  "家族が洗い物をしてくれてうれしい。",
+  "子どもの絵を見て笑顔になった。",
+  "ゆっくりお茶を飲む時間があった。",
+  "お気に入りの香りで気持ちが和らいだ。",
+  "温かいスープがおいしかった。",
+  "懐かしい曲を聴いて元気が出た。",
+  "家族と次の外出先を考えた。",
+  "自分の好きなことを思い出した。",
+  "久しぶりに小説を読み進めた。",
+  "利用者さんの笑顔がうれしかった。",
+  "子どもの元気な声に励まされた。",
+  "お気に入りの写真を見返した。",
+  "今日の自分に小さな拍手を送った。"
+ ],
+ [
   "小さなニキビができた。",
   "寝ても少し眠気が残っている。",
   "肩がこってきた気がする。",
@@ -773,9 +850,7 @@ const STRESS_FLAVORS=[
   "いつもよりお菓子に手が伸びる。",
   "ついスマホを眺めて夜更かしした。",
   "肌の乾燥が気になる。",
-  "買い物リストを持たずに出かけた。"
- ],
- [
+  "買い物リストを持たずに出かけた。",
   "あごにニキビが増えた。",
   "朝から首と肩が重い。",
   "口内炎ができて食事がしみる。",
@@ -805,9 +880,7 @@ const STRESS_FLAVORS=[
   "スマホを開いては閉じている。",
   "いつもより笑顔を作るのが難しい。",
   "肩を回してもすっきりしない。",
-  "休みの日が待ち遠しい。"
- ],
- [
+  "休みの日が待ち遠しい。",
   "布団から出るのに時間がかかった。",
   "眠ったはずなのに疲れが取れない。",
   "何もないのに涙がにじんだ。",
@@ -904,7 +977,7 @@ const STRESS_FLAVORS=[
   "これ以上は無理をしたくない。"
  ]
 ];
-function flavorBand(stress){return stress>=95?5:stress>=80?4:stress>=60?3:stress>=40?2:stress>=20?1:0}
+function flavorBand(stress){return stress>=95?5:stress>=80?4:stress>60?3:stress>=40?2:stress>=20?1:0}
 function stressFlavor(s){
  const band=flavorBand(s.stress),list=STRESS_FLAVORS[band];
  const seed=(Math.imul(s.day,2654435761)^Math.imul(s.skills?.nursing||0,2246822519)^Math.imul(s.skills?.tolerance||0,3266489917))>>>0;
@@ -1135,35 +1208,38 @@ function render(){
  const pending=!s.finished&&s.pending?actions(s).find(a=>a.id===s.pending&&!a.disabled&&a.work):null;
  const choiceScene=pending?scenarioFor(s):null;
  renderFlavor(s);renderSkills(s);renderAuto();
- $("date").textContent=s.day+"日目";$("weekday").textContent=(Math.floor((s.day-1)/7)+1)+"週目・"+weekNames[(s.day-1)%7]+"曜日";
+ $("date").textContent=s.day+"日目";$("weekday").textContent=weekNames[(s.day-1)%7]+"曜日";
  $("days").innerHTML=numberLabel(done,"日");$("record").textContent=Math.max(record,done);
- $("stress").textContent=s.stress;$("stressState").textContent=inLeave?"休職中":atLimit?"限界に到達":s.stress>=85?"限界に近い":s.stress>=65?"かなり高い":s.stress>=40?"疲れが蓄積":"余裕あり";
+ $("stress").textContent=s.stress;$("stressState").textContent=inLeave?"休職中":atLimit?"限界":"";$("stressState").hidden=!inLeave&&!atLimit;
  const color=s.stress>=75?"#b84e47":s.stress>=45?"#b97c3f":"#286d65";
  $("stressFill").style.width=s.stress+"%";$("stressFill").style.background=color;$("stressPanel").style.borderTopColor=color;$("stressMeter").setAttribute("aria-valuenow",String(s.stress));
- $("stressDetail").textContent=inLeave?"休職残り "+s.leave+"日":atLimit?"休職を選択可能":s.latest?"前日の増減 "+delta(s.latest.stress):"100で退職・休職判定";
+ $("stressDetail").textContent=inLeave?"休職残り "+s.leave+"日":atLimit?"休職を選択可能":s.latest?"前日 "+delta(s.latest.stress):"";
  $("stressDetail").className="hud-change detail "+(s.latest?.stress>0?"bad":s.latest?.stress<0?"good":"");
  if(!inLeave&&!atLimit&&s.latest?.recovery){
   $("stressDetail").textContent="前日 "+delta(s.latest.stress)+"／";
   const relief=document.createElement("span");relief.className="good";relief.textContent="回復 −"+s.latest.recovery;$("stressDetail").append(relief);
  }
  $("cash").textContent=yen(s.cash);$("cash").className="cash-value "+(s.cash<10000?"bad":"");
- $("yesterday").textContent=s.latest?"前日の収支 "+moneyDelta(s.latest.cash):"日給 ¥6,000";
+ $("yesterday").textContent=s.latest?"前日 "+moneyDelta(s.latest.cash):"";
  $("yesterday").className="hud-change detail "+(s.latest?.cash<0?"bad":"");
  $("patientCount").innerHTML=numberLabel(s.patients.length,"名");
  const available=s.nurses.filter(n=>n.leave===0).length+(inLeave?0:1);
  $("nurseCount").innerHTML=numberLabel(available,"名");
  $("station").textContent=s.stationRisk>=16?"資金難":s.stationRisk>=8?"注意":"安定";$("station").className=s.stationRisk>=8?"bad":"";
  const last=s.lastDecision;
- $("outcomePanel").hidden=!last||!!choiceScene||atLimit;
+ $("outcomePanel").hidden=!last||last.automatic||!!choiceScene||atLimit;
  if(last){
   $("outcomePanel").className="outcome-panel "+(last.stress>0?"bad-outcome ":"")+(last.automatic?"auto-outcome":"");
-  $("outcomeHeading").textContent=(last.automatic?"自動対応｜":"前回の結果｜")+last.label;
+  $("outcomeHeading").textContent="前回の対応："+last.label;
   $("outcomeText").textContent=last.text;
-  $("outcomeDetail").textContent="ストレス補正 "+delta(last.stress)+(last.relation?" ／ "+"同僚との関係 "+delta(last.relation):"")+(last.follow?" ／ 次回勤務の負担 "+delta(last.follow):"");
+  $("outcomeDetail").textContent="ストレス "+delta(last.stress)+(last.relation?" ／ 関係 "+delta(last.relation):"")+(last.follow?" ／ 次回 "+delta(last.follow):"");
   $("outcomeDetail").className="outcome-detail "+(last.stress>0?"bad":"good");
  }
  $("todayVisits").textContent=inLeave?"休職中":atLimit?"要判断":(isWeekend?"出勤した場合 ":"訪問 ") +t.visits+"件";
- const card=$("eventCard"),event=currentEvent(s);
+ const card=$("eventCard"),event=currentEvent(s),encounters=$("encounterDetails");
+ encounters.hidden=atLimit||inLeave||s.finished;
+ if(encounters.dataset.day!==String(s.day)){encounters.open=false;encounters.dataset.day=String(s.day)}
+
  if(atLimit){
   card.className="event-card incident";$("eventType").textContent="勤務継続の危機";$("eventTitle").textContent="ストレスが100に達した";
   $("eventText").textContent="退職せず、7日間休職することができる。";$("eventImpact").textContent="休職中は無給・生活費は発生";$("eventImpact").className="event-impact bad";
@@ -1175,7 +1251,7 @@ function render(){
  }else{
   card.className="event-card "+(t.major||t.incident?"incident":event[3]<0?"positive":"");
   $("eventType").textContent=t.major?(t.incident?"重大インシデント":"重大トラブル"):event[0];$("eventTitle").textContent=event[1];$("eventText").textContent=choiceScene&&(t.major||decisions[event[1]])?choiceScene.prompt:event[2];
-  $("eventImpact").textContent=(t.offDuty?"休日の連絡によるストレス ":"イベントによるストレス ")+delta(event[3])+(t.follow?" ／ 前回の影響 "+delta(t.follow):"");
+  $("eventImpact").textContent=(t.offDuty?"休日の連絡 ":"イベントストレス ")+delta(event[3])+(t.follow?" ／ 前回 "+delta(t.follow):"");
   $("eventImpact").className="event-impact "+(event[3]>0?"bad":event[3]<0?"good":"");
   const patient=s.patients.find(p=>p.id===t.patientId),nurse=s.nurses.find(n=>n.id===t.nurseId);
   const nodes=[];
@@ -1184,10 +1260,10 @@ function render(){
   $("people").replaceChildren(...nodes);
  }
  $("leaveDays").textContent=inLeave?"残り "+s.leave+"日":"";
- $("leaveNote").hidden=!inLeave;$("leaveNote").textContent=inLeave?"休職中も生活費はかかります。期間が終わると自動的に復職します。":"";
- $("choiceHeading").textContent=s.finished?"勤務終了":atLimit?"休職の判断":choiceScene?"どう対応する？":"今日の過ごし方";
+ $("leaveNote").hidden=true;$("leaveNote").textContent="";
+ $("dockHead").hidden=!choiceScene&&!atLimit&&!inLeave;$("choiceHeading").textContent=atLimit?"休職の判断":choiceScene?"どう対応する？":inLeave?"休職中":"";
  $("backChoice").hidden=!choiceScene;
- $("choiceHelp").textContent=atLimit?"休職を選ぶと、今日から7日間休養します。":choiceScene?"相手や職場の状況によって結果が変わります。":"気分転換の費用・回復は定時勤務（休日は休息）に追加。";
+ $("choiceHelp").hidden=!!choiceScene||atLimit||inLeave||s.finished;$("choiceHelp").textContent=isWeekend?"気分転換：休日の休息＋回復":"気分転換：定時勤務＋回復";
  $("choices").className="choices "+(choiceScene?"branch":"daily");
  if(choiceScene){
   const buttons=choiceScene.options.map((o,i)=>{
