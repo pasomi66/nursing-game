@@ -20,7 +20,7 @@ header{background:var(--navy);color:#fff;flex:none;padding-top:env(safe-area-ins
 .mark:before,.mark:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:1.5px;background:#315e59}.mark:before{width:16px;height:5px}.mark:after{width:5px;height:16px}
 h1{font-size:20px;letter-spacing:.025em;line-height:1.15}.header-day{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.header-day strong{font-size:17px;line-height:1.2;display:block}.header-day span{font-size:10px;color:#cae0da}
 .game{width:100%;max-width:760px;flex:1;min-height:0;display:flex;flex-direction:column;margin:0 auto;position:relative;overflow:hidden}
-.top{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;padding:10px 12px 6px;background:var(--paper)}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none;padding:6px 12px 6px;background:var(--paper)}
 .hud{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px 12px;min-width:0}
 .stress-panel{border-top:3px solid var(--teal);padding-top:7px}
 .flexline{display:flex;align-items:center;justify-content:space-between;gap:4px}
@@ -94,26 +94,26 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 .minor{font-size:13px;background:#f7ebe7;color:#a24b40;font-weight:700;padding:10px 14px;border-radius:9px}
 .reset-confirm{background:#fff8e9;border:1px solid #e4d5b7;padding:10px 12px;border-radius:10px;margin-top:10px}.reset-confirm p{font-size:13px}.reset-confirm button{border:1px solid var(--line);border-radius:7px;background:white;padding:8px 12px;margin:8px 6px 0 0;min-height:40px}
 @media(min-width:760px){
- .game{max-width:680px}.header-inner{max-width:680px}.top{padding-inline:16px;gap:12px;padding-top:14px}.hud{padding:11px 15px}.stress-score strong{font-size:40px}.cash-value{font-size:34px}
+ .game{max-width:680px}.header-inner{max-width:680px}.top{padding-inline:16px;gap:12px;padding-top:10px}.hud{padding:11px 15px}.stress-score strong{font-size:40px}.cash-value{font-size:34px}
  .story{padding-inline:16px;gap:12px}.event-card{padding:16px}.event-card h2{font-size:21px}.event-card p{font-size:14px}.person .name,.person .trait{font-size:13px}
  .dock{padding:10px 16px 0}.choices.daily{grid-template-columns:repeat(2,minmax(0,1fr))}.choice{min-height:62px;padding:11px 13px}.choice strong{font-size:15px}.delta{font-size:12px}.choices.branch .choice{min-height:57px}
 }
 @media(max-width:360px){.header-inner{padding:9px 11px}.mark{width:24px;height:24px}h1{font-size:18px}.header-day strong{font-size:16px}.top{padding-inline:8px;gap:6px}.hud{padding:8px 9px}.stress-score strong{font-size:29px}.cash-value{font-size:24px}.stress-label,.cash-label,.state-text{font-size:10px}.story{padding-inline:8px}.event-card{padding:10px}.dock{padding-inline:8px}.choice{padding:7px 7px}.choice strong{font-size:13px}.delta{font-size:10px}.person .trait{font-size:11px}}
-@media(max-height:660px){.header-inner{padding-block:8px}.top{padding-top:7px;padding-bottom:4px}.hud{padding-block:6px}.stress-score strong{font-size:29px}.cash-value{font-size:25px}.story{gap:5px;padding-block:3px 5px}.event-card{padding-block:9px}.event-meta{margin-bottom:3px}.event-card h2{font-size:16px;margin-bottom:3px}.event-card p{font-size:12px}.people{gap:5px;margin-top:6px;padding-top:6px}.dock{padding-top:6px}.dock-head{margin-bottom:4px}.choices{gap:5px}.choice{min-height:48px;padding-block:7px}.choice-help{display:none}.bottom-nav{margin-top:3px}.bottom-nav button{min-height:33px}.outcome-panel{padding-block:6px}}
+@media(max-height:660px){.header-inner{padding-block:8px}.top{padding-top:5px;padding-bottom:4px}.hud{padding-block:6px}.stress-score strong{font-size:29px}.cash-value{font-size:25px}.story{gap:5px;padding-block:3px 5px}.event-card{padding-block:9px}.event-meta{margin-bottom:3px}.event-card h2{font-size:16px;margin-bottom:3px}.event-card p{font-size:12px}.people{gap:5px;margin-top:6px;padding-top:6px}.dock{padding-top:6px}.dock-head{margin-bottom:4px}.choices{gap:5px}.choice{min-height:48px;padding-block:7px}.choice-help{display:none}.bottom-nav{margin-top:3px}.bottom-nav button{min-height:33px}.outcome-panel{padding-block:6px}}
 @media(max-height:500px) and (min-width:560px){.game{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);max-width:960px}.top{grid-column:1 / -1}.story{grid-column:1;grid-row:2}.dock{grid-column:2;grid-row:2;overflow:auto;border-top:0;border-left:1px solid var(--line)}}
-.skill-strip{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0 12px 3px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line)}
+.skill-strip{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:7px 12px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line)}
 .skill-cell{background:#f9faf5;padding:5px 7px;min-width:0}.skill-cell>span{display:block;color:var(--muted);font-size:10px;line-height:1.2;font-weight:650;white-space:nowrap}.skill-cell>div{display:flex;align-items:baseline;gap:3px;flex-wrap:wrap;line-height:1.25;min-height:19px}.skill-cell b{font-size:16px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.035em}.growth{color:var(--teal);font-size:10px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
 .auto-bar{margin-bottom:6px}.auto-controls{display:flex;align-items:center;gap:7px;justify-content:space-between}.auto-label{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}.auto-modes{display:grid;grid-template-columns:1fr 1fr;border:1px solid #cedbd1;background:#e8ece5;border-radius:8px;overflow:hidden;flex:1;max-width:200px}.auto-modes button{min-height:33px;background:transparent;font-size:12px;font-weight:700;line-height:1.15;padding:5px 8px}.auto-modes button[aria-pressed="true"]{background:var(--card);color:var(--teal);box-shadow:inset 0 0 0 1px #a2c3b2;border-radius:7px}.auto-toggle{background:var(--teal);color:white;border-radius:9px;font-size:12px;line-height:1.15;font-weight:750;padding:7px 9px;min-height:35px;min-width:91px;white-space:nowrap;font-variant-numeric:tabular-nums}.auto-toggle[aria-pressed="true"]{background:#4d6862}.auto-message{color:var(--red);font-size:11px;line-height:1.3;margin:4px 1px 0}
 @media(min-width:760px){.skill-strip{margin-inline:16px}.skill-cell{padding:7px 11px}.skill-cell b{font-size:18px}.growth{font-size:11px}.auto-controls{justify-content:flex-start}.auto-toggle{margin-left:auto}.auto-modes{max-width:210px}}
 @media(max-width:360px){.skill-strip{margin-inline:8px}.skill-cell{padding:4px 5px}.skill-cell b{font-size:14px}.growth{font-size:9px}.auto-controls{gap:4px}.auto-label{font-size:10px}.auto-toggle{min-width:83px;padding-inline:7px}}
-@media(max-height:660px){.skill-cell{padding-block:3px}.skill-cell b{font-size:14px}.skill-cell>div{min-height:17px}.auto-bar{margin-bottom:4px}.auto-toggle,.auto-modes button{min-height:30px}.auto-message{font-size:10px}.story{gap:4px}.auto-outcome .outcome-detail{display:none}}
-@media(max-height:500px) and (min-width:560px){.game{grid-template-rows:auto auto minmax(0,1fr)}.skill-strip{grid-column:1 / -1;grid-row:2}.story,.dock{grid-row:3}}
+@media(max-height:660px){.skill-strip{margin-top:5px}.skill-cell{padding-block:3px}.skill-cell b{font-size:14px}.skill-cell>div{min-height:17px}.auto-bar{margin-bottom:4px}.auto-toggle,.auto-modes button{min-height:30px}.auto-message{font-size:10px}.story{gap:4px}.auto-outcome .outcome-detail{display:none}}
+
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}.choice:active{transform:none}}
  .flavor-line{flex:none;margin:0 12px 5px;padding:2px 0;color:var(--ink);font-size:16px;font-weight:500;line-height:1.35;min-height:21px;text-align:left;white-space:pre-line;overflow-wrap:anywhere}
  @media(min-width:760px){.flavor-line{margin-inline:16px}}
  @media(max-width:360px){.flavor-line{margin-inline:8px}}
  @media(max-height:660px){.flavor-line{margin-bottom:3px;padding-block:1px;min-height:19px}}
- @media(max-height:500px) and (min-width:560px){.game{grid-template-rows:auto auto auto minmax(0,1fr)}.flavor-line{grid-column:1 / -1;grid-row:2}.skill-strip{grid-row:3}.story,.dock{grid-row:4}}
+ @media(max-height:500px) and (min-width:560px){.game{grid-template-rows:auto auto auto minmax(0,1fr)}.skill-strip{grid-column:1 / -1;grid-row:1}.top{grid-row:2}.flavor-line{grid-column:1 / -1;grid-row:3}.story,.dock{grid-row:4}}
 
 /* Compact everyday view. Character information remains one tap away. */
 .encounter-details{margin-top:7px;border-top:1px solid var(--line);padding-top:3px}
@@ -146,16 +146,16 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 <body>
 <header><div class="header-inner"><div class="title"><div class="mark" aria-hidden="true"></div><h1>今日も、訪問。</h1></div><div class="header-day"><strong id="date">1日目</strong><span id="weekday">1週目・月曜日</span></div></div></header>
 <main class="game">
- <div class="top" aria-label="プレイヤーの状態">
-  <section class="hud stress-panel" id="stressPanel"><div class="flexline"><span class="stress-label">ストレス</span><span id="stressState" class="state-text">余裕あり</span></div><div class="stress-score"><strong id="stress">20</strong><span>/ 100</span></div><div class="meter" id="stressMeter" role="progressbar" aria-label="ストレス" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><i id="stressFill" style="width:20%"></i></div><p class="hud-change detail" id="stressDetail"></p></section>
-  <section class="hud"><span class="cash-label">所持金</span><div class="cash-value" id="cash">¥30,000</div><p class="hud-change detail" id="yesterday"></p></section>
- </div>
- <p class="flavor-line" id="stressFlavor" data-band="1" aria-label="今日の心身の様子"></p>
  <div class="skill-strip" aria-label="成長記録">
   <div class="skill-cell"><span>看護スキル</span><div><b id="skill-nursing">0.00</b><small id="growth-nursing" class="growth"></small></div></div>
   <div class="skill-cell"><span>ストレス耐性</span><div><b id="skill-tolerance">0.00</b><small id="growth-tolerance" class="growth"></small></div></div>
   <div class="skill-cell"><span>コミュ力</span><div><b id="skill-communication">0.00</b><small id="growth-communication" class="growth"></small></div></div>
  </div>
+ <div class="top" aria-label="プレイヤーの状態">
+  <section class="hud stress-panel" id="stressPanel"><div class="flexline"><span class="stress-label">ストレス</span><span id="stressState" class="state-text">余裕あり</span></div><div class="stress-score"><strong id="stress">20</strong><span>/ 100</span></div><div class="meter" id="stressMeter" role="progressbar" aria-label="ストレス" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><i id="stressFill" style="width:20%"></i></div><p class="hud-change detail" id="stressDetail"></p></section>
+  <section class="hud"><span class="cash-label">所持金</span><div class="cash-value" id="cash">¥30,000</div><p class="hud-change detail" id="yesterday"></p></section>
+ </div>
+ <p class="flavor-line" id="stressFlavor" data-band="1" aria-label="今日の心身の様子"></p>
  <div class="story" id="story" aria-label="今日の出来事">
   <section id="over" class="gameover" hidden aria-live="polite"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><p id="overComment" class="ending-comment"></p><div class="result-metrics"><div><span>今回の勤続</span><strong id="overDays">0<small>日</small></strong></div><div><span>最高勤続</span><strong id="overBest">0<small>日</small></strong></div></div><p class="record-note" id="overRecord"></p><p class="ending-record-comment" id="overRecordComment" hidden></p><button type="button" id="again" class="retry">もう一度（自動開始）</button></section>
   <section id="outcomePanel" class="outcome-panel" hidden aria-live="polite"><h2 id="outcomeHeading">選んだ対応の結果</h2><p id="outcomeText"></p><p id="outcomeDetail" class="outcome-detail"></p></section>
@@ -202,7 +202,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.31 -->
+<!-- v1.32 -->
 <script>
 "use strict";
 const C={
