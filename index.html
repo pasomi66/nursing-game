@@ -202,11 +202,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.43 -->
+<!-- v1.44 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:1000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,manualRecoveryMax:8,balance:7,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
+ wage:6000,overtime:1000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,lowRecoveryMax:8,balance:7,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -681,45 +681,35 @@ function targetVisitCount(s){
  return Math.max(1,Math.round(C.baselineVisits+(ratio-5.5)*1.2));
 }
 function workloadStress(visits){return visits?Math.max(1,C.baseStress+(visits-C.baselineVisits)*2):0}
-function recreationPool(s){
- // Only the permanent manual phase (natural auto completion/stop, or return
- // from leave) limits recovery. A temporary pause remains eligible for auto.
- const limited=!!(s&&(s.troubleDays>0||s.autoDays>=AUTO_CATCHUP_LIMIT||s.leaveCount>0));
- return limited?RECREATION.filter(r=>r.recovery<=C.manualRecoveryMax):RECREATION;
-}
+// Exactly one modest and one larger recovery option every ordinary day,
+// throughout the game. The larger option must also cost strictly more.
+const SMALL_RECREATION=RECREATION.filter(r=>r.recovery<=C.lowRecoveryMax);
+const LARGE_RECREATION=RECREATION.filter(r=>r.recovery>C.lowRecoveryMax);
+const RECREATION_PAIRS=SMALL_RECREATION.flatMap(low=>LARGE_RECREATION
+ .filter(high=>high.cost>low.cost).map(high=>[low.id,high.id]));
+function recreationPool(s){return RECREATION}
 function validRecreation(ids,s=null){
- const pool=recreationPool(s);
- return Array.isArray(ids)&&ids.length===2&&ids[0]!==ids[1]&&ids.every(id=>pool.some(r=>r.id===id));
+ if(!Array.isArray(ids)||ids.length!==2)return false;
+ const low=SMALL_RECREATION.find(r=>r.id===ids[0]),high=LARGE_RECREATION.find(r=>r.id===ids[1]);
+ return !!(low&&high&&high.cost>low.cost);
 }
 function drawRecreation(previous,required,s=null){
- const pool=recreationPool(s);
- const validRequired=pool.some(r=>r.id===required)?required:null;
- const hasPrevious=validRecreation(previous,s);
- // Preserve the original 6:11 small/large option mix before the manual phase,
- // even though small everyday activities now have more distinct labels.
- const small=pool.filter(r=>r.recovery<=C.manualRecoveryMax).length,large=pool.length-small;
- const largeWeight=large?small*11/(large*6):1;
- const weight=r=>r.recovery<=C.manualRecoveryMax?1:largeWeight;
- const pairs=[],fallback=[];
- let total=0;
- for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
-  const a=pool[i],b=pool[j];
-  if(validRequired&&a.id!==validRequired&&b.id!==validRequired)continue;
-  const pair=[a.id,b.id];
-  fallback.push(pair);
-  if(hasPrevious&&pair.every(id=>previous.includes(id)))continue;
-  const w=weight(a)*weight(b);
-  total+=w;pairs.push({pair,total});
- }
- if(!pairs.length)return pick(fallback);
- const roll=rng()*total;
- return (pairs.find(p=>roll<p.total)||pairs[pairs.length-1]).pair;
+ const choices=required&&RECREATION.some(r=>r.id===required)?RECREATION_PAIRS.filter(pair=>pair.includes(required)):RECREATION_PAIRS;
+ const available=choices.filter(pair=>!validRecreation(previous,s)||!pair.every((id,i)=>id===previous[i]));
+ return pick(available.length?available:choices).slice();
+}
+function canAffordRecreation(s,r){
+ return s.cash>=r.cost&&s.cash+(weekend(s.day)?0:C.wage)-C.cost-r.cost>=0;
 }
 function ensureRecreation(s){
- const pool=recreationPool(s);
- if(RECREATION.some(r=>r.id===s.pending)&&!pool.some(r=>r.id===s.pending))s.pending=null;
- if(!validRecreation(s.today.recreation,s)||(pool.some(r=>r.id===s.pending)&&!s.today.recreation.includes(s.pending))){
-  s.today.recreation=drawRecreation(null,s.pending,s);
+ const pending=RECREATION.find(r=>r.id===s.pending);
+ if(pending&&!canAffordRecreation(s,pending))s.pending=null;
+ const previous=Array.isArray(s.today.recreation)?s.today.recreation:[];
+ // Keep a compatible saved pair, even if an old version stored it backwards.
+ if(validRecreation(previous.slice().reverse(),s))s.today.recreation=previous.slice().reverse();
+ if(!validRecreation(s.today.recreation,s)||(s.pending===pending?.id&&!s.today.recreation.includes(s.pending))){
+  const keep=s.pending===pending?.id?s.pending:previous.find(id=>RECREATION.some(r=>r.id===id));
+  s.today.recreation=drawRecreation(null,keep,s);
  }
 }
 function makeDay(s,preserveRecreation=false){
@@ -904,14 +894,24 @@ function actions(s,automatic=false){
  if(s.leaveOffer&&s.stress>=100)return [{id:"requestLeave",label:"7日間休職する",note:"期間中は無給。ストレス −"+C.leaveRecovery+"。",cash:-C.cost,stress:-leaveDayRecovery(C.leaveLength),work:false,leaveDays:C.leaveLength}];
  const t=s.today,workBase=t.base,isWeekend=weekend(s.day),restBase=-10+(t.offDuty?currentEvent(s)[3]:0);
  const basic=isWeekend?
- [{id:"rest",label:"休日はゆっくり休む",note:"土日は勤務なし。気持ちを整える。",cash:-C.cost,stress:restBase,work:false}]:
+ [{id:"rest",label:"休日はゆっくり休む",note:"土日は勤務なし。気持ちを整える。",cash:-C.cost,stress:restBase,work:false},
+ {id:"overtime",label:"残業する",note:"土日は勤務なし",cash:0,stress:0,work:false,disabled:true,weekendDisabled:true}]:
  [{id:"work",label:"定時で帰る",note:"時短勤務の定時で退勤。今日の訪問をこなす。",cash:C.wage-C.cost,stress:workBase,work:true},
  {id:"overtime",label:"残業する",note:"時短勤務の定時を超えて残業。追加収入 "+yen(C.overtime)+"／ストレス +"+C.overtimeStress+"。",cash:C.wage+C.overtime-C.cost,stress:workBase+C.overtimeStress,work:true}];
  const daily=t.recreation.map(id=>recreationPool(s).find(r=>r.id===id)).filter(Boolean);
  for(const r of daily){
   basic.push({id:r.id,label:r.label,note:"費用 "+yen(r.cost)+"／気分転換 −"+r.recovery,cash:(isWeekend?0:C.wage)-C.cost-r.cost,stress:(isWeekend?restBase:workBase)-r.recovery,work:!isWeekend,recreation:true,recovery:r.recovery,cost:r.cost});
  }
- return basic.map(a=>automatic?a:manualAction(s,a)).map(a=>({...a,disabled:!!(a.disabled||(a.recreation&&s.cash+a.cash<0))}));
+ const list=basic.map(a=>automatic||a.weekendDisabled?a:manualAction(s,a));
+ // Near 90 the existing endgame scaling rounds effects to integers. Keep
+ // the expensive choice meaningfully stronger even when rounding ties them.
+ const [low,high]=list.filter(a=>a.recreation);
+ if(low&&high&&high.recovery<=low.recovery){
+  const extra=low.recovery+1-high.recovery;
+  high.recovery+=extra;high.stress-=extra;
+  high.note="費用 "+yen(high.cost)+"／気分転換 −"+high.recovery;
+ }
+ return list.map(a=>({...a,disabled:!!(a.disabled||(a.recreation&&!canAffordRecreation(s,a)))}));
 }
 function normalizeGrowth(s){
  if(!s.skills||typeof s.skills!=="object")s.skills={};
@@ -2246,8 +2246,9 @@ function render(){
   if(a.recreation)b.setAttribute("aria-label",a.label+"。"+a.note);
   title.textContent=a.id==="rest"?"休日は休む":a.label;
   b.append(title);
-  const noteText=a.recreation&&a.disabled?"所持金不足":a.leaveDays?"無給・一括進行":"";
+  const noteText=a.weekendDisabled?"土日は勤務なし":a.recreation&&a.disabled?"所持金不足":a.leaveDays?"無給・一括進行":"";
   if(noteText){const note=document.createElement("span");note.className="choice-note";note.textContent=noteText;b.append(note)}
+  if(a.weekendDisabled)return b;
   const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.recreation?"bad":a.cash>=0?"good":"bad";m.textContent=a.recreation?"費用 "+yen(a.cost):moneyDelta(a.cash*(a.leaveDays||1));st.className=a.recreation?"good":a.stress>0?"bad":a.stress<0?"good":"";st.textContent=a.recreation?"回復 −"+a.recovery:"ストレス "+delta(a.leaveDays?-Math.min(s.stress,leaveTotalRecovery(a.leaveDays)):a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
  }));
  $("history").replaceChildren(...s.history.slice(0,6).map(makeHistory));
