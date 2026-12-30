@@ -205,7 +205,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.47 -->
+<!-- v1.48 -->
 <script>
 "use strict";
 const C={
@@ -918,14 +918,14 @@ function possibleResponseDeltas(s,a){
   .map(raw=>responseStressDelta(s,a,raw));
 }
 function stressBounds(values){return {min:Math.min(...values),max:Math.max(...values)}}
-function stressLabel(n){return n>0?"↑ "+n:n<0?"↓ "+Math.abs(n):"変化なし"}
+function stressLabel(n){return n>0?"+"+n:n<0?"-"+Math.abs(n):"変化なし"}
+// Keep a directional token in stored logs to distinguish stress from other signed numbers.
+function historyStressLabel(n){return n>0?"↑ "+n:n<0?"↓ "+Math.abs(n):"変化なし"}
 function stressColor(n){return n>0?"bad":n<0?"good":""}
 function stressRangeText(range){
  const {min,max}=range;
  if(min===max)return stressLabel(min);
- if(min>=0)return "↑ "+min+"〜"+max;
- if(max<=0)return "↓ "+Math.abs(max)+"〜"+Math.abs(min);
- return stressLabel(min)+"〜"+stressLabel(max);
+ return (min===0?"0":stressLabel(min))+"〜"+(max===0?"0":stressLabel(max));
 }
 function stressRangeColor(range){return range.min>=0&&range.max>0?"bad":range.max<=0&&range.min<0?"good":""}
 function paintStressRange(el,range){
@@ -2180,10 +2180,10 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0){s.troubleDays=2;addLog(s,"休職期間が終了した。復職後も重大な問題への対応が続く。","positive")}}
  if(a.work||(!a.leaveDays&&s.today.offDuty)){
   const event=currentEvent(s);
-  const response=chosen?" ／ 対応："+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+stressLabel(responseStress)+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+(s.lastDecision?.follow?" ／ 次回 "+delta(s.lastDecision.follow):"")+"）":"";
+  const response=chosen?" ／ 対応："+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+historyStressLabel(responseStress)+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+(s.lastDecision?.follow?" ／ 次回 "+delta(s.lastDecision.follow):"")+"）":"";
   addLog(s,"今日のイベント："+event[1]+"。"+eventDescription(s,event)+response,s.today.major||s.today.incident?"incident":event[3]<0?"positive":"normal");
  }
- addLog(s,(a.leaveDays?"休職して過ごした":a.label)+"。収支 "+moneyDelta(a.cash)+"／"+stressLabel(s.stress-wasStress)+(a.recreation?"（気分転換 "+stressLabel(-a.recovery)+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
+ addLog(s,(a.leaveDays?"休職して過ごした":a.label)+"。収支 "+moneyDelta(a.cash)+"／"+historyStressLabel(s.stress-wasStress)+(a.recreation?"（気分転換 "+historyStressLabel(-a.recovery)+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
  s.latest={cash:a.cash,stress:s.stress-wasStress,label:a.label,recovery:a.recreation?a.recovery:0,autoExpense:a.autoExpense||0,context:completedFlavorContext(s,a,chosen)};
  growSkills(s);
  if(s.cash<0)finish(s,"所持金が底をつき、個人の生活が破綻した。");
@@ -2208,12 +2208,12 @@ function makeHistory(item){
  const span=document.createElement("span");span.className=item.kind;
  // Normalize legacy saved logs when displayed and individually color only
  // the stress/recovery values. Money and relationship signs are unchanged.
- const text=String(item.text||"").replace(/ストレス(?:補正)?\s*([+＋−－\-±])\s*(\d+)/g,(_,sign,n)=>stressLabel(sign==="±"?0:["+","＋"].includes(sign)?Number(n):-Number(n)))
-  .replace(/回復(?:効果)?\s*[−－\-]\s*(\d+)/g,(_,n)=>stressLabel(-Number(n)))
-  .replace(/(ストレス|回復)(\d+)(?!\d|以上|以下|に|台)/g,(_,label,n)=>stressLabel(label==="ストレス"?Number(n):-Number(n)));
+ const text=String(item.text||"").replace(/ストレス(?:補正)?\s*([+＋−－\-±])\s*(\d+)/g,(_,sign,n)=>historyStressLabel(sign==="±"?0:["+","＋"].includes(sign)?Number(n):-Number(n)))
+  .replace(/回復(?:効果)?\s*[−－\-]\s*(\d+)/g,(_,n)=>historyStressLabel(-Number(n)))
+  .replace(/(ストレス|回復)(\d+)(?!\d|以上|以下|に|台)/g,(_,label,n)=>historyStressLabel(label==="ストレス"?Number(n):-Number(n)));
  const pieces=text.split(/([↑↓]\s*\d+)/g);
  if(pieces.length===1)span.textContent=text;
- else for(const part of pieces){if(!part)continue;const piece=document.createElement("span");piece.textContent=part;piece.className=/^↑\s*\d+$/.test(part)?"bad":/^↓\s*\d+$/.test(part)?"good":"";span.append(piece)}
+ else for(const part of pieces){if(!part)continue;const piece=document.createElement("span");const m=part.match(/^([↑↓])\s*(\d+)$/);if(m){const n=Number(m[2])*(m[1]==="↑"?1:-1);piece.textContent=stressLabel(n);piece.className=stressColor(n)}else{piece.textContent=part;piece.className=""}span.append(piece)}
  li.append(time,span);return li;
 }
 function rosterRow(name,trait){const li=document.createElement("li"),n=document.createElement("strong"),d=document.createElement("span");n.textContent=name;d.textContent=trait;li.append(n,d);return li}
