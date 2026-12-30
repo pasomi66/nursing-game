@@ -205,7 +205,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.48 -->
+<!-- v1.49 -->
 <script>
 "use strict";
 const C={
@@ -918,14 +918,16 @@ function possibleResponseDeltas(s,a){
   .map(raw=>responseStressDelta(s,a,raw));
 }
 function stressBounds(values){return {min:Math.min(...values),max:Math.max(...values)}}
-function stressLabel(n){return n>0?"+"+n:n<0?"-"+Math.abs(n):"変化なし"}
+function stressLabel(n){return n>0?"消耗 "+n:n<0?"回復 "+Math.abs(n):"変化なし"}
 // Keep a directional token in stored logs to distinguish stress from other signed numbers.
 function historyStressLabel(n){return n>0?"↑ "+n:n<0?"↓ "+Math.abs(n):"変化なし"}
 function stressColor(n){return n>0?"bad":n<0?"good":""}
 function stressRangeText(range){
  const {min,max}=range;
  if(min===max)return stressLabel(min);
- return (min===0?"0":stressLabel(min))+"〜"+(max===0?"0":stressLabel(max));
+ if(min>=0)return "消耗 "+min+"〜"+max;
+ if(max<=0)return "回復 "+Math.abs(max)+"〜"+Math.abs(min);
+ return stressLabel(min)+"〜"+stressLabel(max);
 }
 function stressRangeColor(range){return range.min>=0&&range.max>0?"bad":range.max<=0&&range.min<0?"good":""}
 function paintStressRange(el,range){
