@@ -185,7 +185,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
    <div class="dock-head" id="dockHead" hidden><h2 id="choiceHeading">今日の過ごし方</h2><div class="dock-right"><button id="backChoice" type="button" class="choice-back" hidden>戻る</button><span class="kicker" id="leaveDays"></span></div></div>
    <div id="leaveNote" class="leave-note" hidden></div>
    <div class="choices daily" id="choices"></div>
-   <p class="choice-help" id="choiceHelp">差引＝業務・出来事・気分転換を合算</p>
+   <p class="choice-help" id="choiceHelp">差引＝出来事・残業・気分転換を合算</p>
   </div>
   <p id="saveWarning" class="auto-message" role="status" hidden>この環境では自動保存できません。</p>
   <nav class="bottom-nav" aria-label="その他の情報"><button type="button" id="openHistory">勤務日誌</button><button type="button" id="openStation">職場情報</button><button type="button" id="openSettings">設定</button></nav>
@@ -211,11 +211,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.51 -->
+<!-- v1.53 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:1000,cost:3500,baseStress:10,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,lowRecoveryMax:8,balance:7,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
+ wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendBadEventChance:.65,weekendRecovery:5,failureStressScale:1.5,lowRecoveryMax:8,balance:9,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -481,11 +481,12 @@ const majorOffDutyEvents=[
 for(const pool of [regularEvents,incidentEvents,patientContactEvents,nurseContactEvents,weekendEvents]){
  for(const event of pool)if(event[3]>0)event[3]=Math.max(1,Math.round(event[3]*C.badEventScale));
 }
-// A response changes today's stress, the next worked day's burden, or the
-// relationship with the colleague involved. Outcomes are deliberately uncertain.
+// A response changes today's stress or the relationship with the colleague involved.
+// Outcomes are deliberately uncertain; no stress carries to the next day.
 // A response can avoid additional stress, but never restore stress already accumulated.
-const result=(text,stress,relation=0,follow=0,reason="")=>({text,stress:Math.max(0,stress),relation,follow,reason});
-const option=(label,hint,good,bad=null,chance=1,social=false)=>({label,hint,good,bad,chance,social});
+const result=(text,stress,relation=0,_legacyFollow=0,reason="")=>({text,stress:Math.max(0,stress),relation,reason});
+// Increase only failed responses, keeping their probability, explanation and success unchanged.
+const option=(label,hint,good,bad=null,chance=1,social=false)=>({label,hint,good,bad:bad?{...bad,stress:Math.max(1,Math.round(bad.stress*C.failureStressScale))}:null,chance,social});
 const scene=(prompt,options)=>({prompt,options});
 const decisions={
  "突然の追加訪問":scene("管理者から「あと1件、行けるよね？」と言われた。どうする？",[
@@ -677,7 +678,7 @@ function newPerson(s,kind){
  return {id:s.nextId++,name,type:rand(0,(kind==="patient"?patientTypes:nurseTypes).length-1),fatigue:rand(0,24),leave:0,tenure:0,relation:0};
 }
 function makeState(){
- let s={version:1,balance:C.balance,day:1,previousRecord:record,autoDays:0,autoSessionEnded:false,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,troubleDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,follow:0,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoCadence:AUTO_MS,autoStressCarry:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
+ let s={version:1,balance:C.balance,day:1,previousRecord:record,autoDays:0,autoSessionEnded:false,cash:C.startCash,stress:C.startStress,patients:[],nurses:[],nextId:1,leave:0,leaveOffer:false,leaveCount:0,limitHits:0,troubleDays:0,stationRisk:0,finished:false,reason:"",latest:null,pending:null,lastDecision:null,skillOrigin:SKILL_START,skills:{nursing:SKILL_START,tolerance:SKILL_START,communication:SKILL_START},skillGrowth:{nursing:0,tolerance:0,communication:0},autoStyle:"work",autoEnabled:false,autoNextAt:0,autoStopAt:0,autoCadence:AUTO_MS,autoStressCarry:0,autoReason:"",history:[{day:0,text:"子育てと家庭を大切にしながら、新しい訪問看護ステーションで働き始めた。",kind:"positive"}],today:null};
  for(let i=0;i<22;i++)s.patients.push(newPerson(s,"patient"));
  for(let i=0;i<3;i++)s.nurses.push(newPerson(s,"nurse"));
  // A mix of a helpful, a demanding, and a random colleague at the beginning.
@@ -690,7 +691,6 @@ function targetVisitCount(s){
  const ratio=s.patients.length/activeNurses(s);
  return Math.max(1,Math.round(C.baselineVisits+(ratio-5.5)*1.2));
 }
-function workloadStress(visits){return visits?Math.max(1,C.baseStress+(visits-C.baselineVisits)*2):0}
 // Exactly one modest and one larger recovery option every ordinary day,
 // throughout the game. The larger option must also cost strictly more.
 const SMALL_RECREATION=RECREATION.filter(r=>r.recovery<=C.lowRecoveryMax);
@@ -722,6 +722,10 @@ function ensureRecreation(s){
   s.today.recreation=drawRecreation(null,keep,s);
  }
 }
+function eventIndexWithMood(pool,wantBad){
+ const indices=pool.map((_,i)=>i).filter(i=>(pool[i][3]>0)===wantBad);
+ return indices.length?pick(indices):rand(0,pool.length-1);
+}
 function makeDay(s,preserveRecreation=false){
  const active=s.nurses.filter(n=>n.leave===0);
  const target=targetVisitCount(s)+rand(-1,1);
@@ -736,27 +740,30 @@ function makeDay(s,preserveRecreation=false){
   index=rand(0,events.length-1);event=events[index];incident=event[0]==="インシデント";
   if(event[5]==="patient"&&s.patients.length)patient=pick(s.patients);
  }else if(offDuty){
-  index=rand(0,weekendEvents.length-1);event=weekendEvents[index];incident=event[0]==="インシデント";
+  index=eventIndexWithMood(weekendEvents,rng()<C.weekendBadEventChance);event=weekendEvents[index];incident=event[0]==="インシデント";
   if(event[5]==="patient"&&s.patients.length)patient=pick(s.patients);
  }else if(incident){
   index=rand(0,incidentEvents.length-1);event=incidentEvents[index];
  }else{
-  const draw=rng();
-  if(draw<.30&&s.patients.length){
-   contact="patient";patient=pick(s.patients);index=patient.type;event=patientContactEvents[index];
-  }else if(draw<.60&&colleague){
-   contact="colleague";index=colleague.type;event=nurseContactEvents[index];
+  // Choose the mood first. If no real colleague/patient matches it,
+  // fall back to an ordinary event of that mood rather than inventing a person.
+  const wantBad=rng()<(s.troubleDays?C.postAutoBadEventChance:C.badEventChance),draw=rng();
+  const patients=s.patients.filter(p=>(patientContactEvents[p.type][3]>0)===wantBad);
+  const colleagues=active.filter(n=>(nurseContactEvents[n.type][3]>0)===wantBad);
+  if(draw<.30&&patients.length){
+   contact="patient";patient=pick(patients);index=patient.type;event=patientContactEvents[index];
+  }else if(draw>=.30&&draw<.60&&colleagues.length){
+   contact="colleague";colleague=pick(colleagues);index=colleague.type;event=nurseContactEvents[index];
   }else{
-   index=rand(0,regularEvents.length-1);event=regularEvents[index];
+   index=eventIndexWithMood(regularEvents,wantBad);event=regularEvents[index];
    if(regularSubject(event)==="patient"&&s.patients.length)patient=pick(s.patients);
   }
  }
  const majorStress=major?rand(C.majorMin,C.majorMax):0;
  const visits=!offDuty&&s.patients.length?Math.max(1,Math.min(s.patients.length,target+(event[4]||0))):0;
- const workload=workloadStress(visits),follow=s.follow||0;
- // Workload, one event, and an earlier response's carry-over (not another event).
- const base=workload+(major?majorStress:event[3])+follow+(weekend(s.day)?5:0);
- return {incident,index,major,offDuty,contact,majorStress,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,workload,base,follow,recreation:preserveRecreation&&validRecreation(s.today?.recreation,s)?s.today.recreation:drawRecreation(s.today?.recreation,null,s)};
+ // A normal workday has no independent stress charge; only the event contributes.
+ const base=major?majorStress:event[3];
+ return {incident,index,major,offDuty,contact,majorStress,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,base,recreation:preserveRecreation&&validRecreation(s.today?.recreation,s)?s.today.recreation:drawRecreation(s.today?.recreation,null,s)};
 }
 let state=makeState();
 try{const raw=localStorage.getItem(KEY);if(raw){const q=JSON.parse(raw);if(q?.version===1&&Number.isSafeInteger(q.day)&&q.day>=1&&Number.isFinite(q.cash)&&Array.isArray(q.nurses)&&Array.isArray(q.patients)&&q.today&&Array.isArray(q.history))state=q}}catch{saveOK=false}
@@ -767,8 +774,8 @@ if(state.balance!==C.balance){
  if(weekend(state.day)&&!state.today.major&&!state.today.offDuty&&!state.pending&&!state.finished&&!state.leave&&state.stress<100){
   state.today=makeDay(state,true);
  }
- // Older saves used a roughly 3-visit baseline. Rescale the saved day's
- // workload without discarding its event, people, or pending decision.
+ // Older saves used a roughly 3-visit baseline. Rescale saved visit counts
+ // without discarding their event, people, or pending decision.
  if((state.balance||0)<4){
   const oldTarget=Math.round(state.patients.length*.60/activeNurses(state));
   state.today.visits=state.patients.length?Math.max(1,Math.min(state.patients.length,state.today.visits+targetVisitCount(state)-oldTarget)):0;
@@ -780,16 +787,13 @@ if(state.balance!==C.balance){
   }else state.today.majorStress=Math.max(C.majorMin,Math.min(C.majorMax,Number.isFinite(state.today.majorStress)?state.today.majorStress:C.majorMin));
  }
  if(weekend(state.day))state.today.visits=0;
- const nextWorkload=workloadStress(state.today.visits);
- state.today.workload=nextWorkload;
- state.today.follow=Number.isFinite(state.today.follow)?state.today.follow:0;
- state.today.base=nextWorkload+currentEvent(state)[3]+state.today.follow+(weekend(state.day)?5:0);
  state.balance=C.balance;
 }
-// Existing v1.1 saves retain their progress and acquire the new decision state.
-state.follow=Number.isFinite(state.follow)?state.follow:0;
-state.today.follow=Number.isFinite(state.today.follow)?state.today.follow:0;
+// Preserve existing progress while removing obsolete workload and carry-over charges.
+delete state.follow;delete state.today.follow;delete state.today.workload;
+state.today.base=currentEvent(state)[3];
 state.pending=state.pending??null;state.lastDecision=state.lastDecision??null;
+if(state.lastDecision)delete state.lastDecision.follow;
 delete state.paidLeave;
 // At 100 with no leave in progress, the eligibility result has already been decided.
 // Do not reroll a saved offer or interrupt an existing period of leave.
@@ -902,7 +906,7 @@ function actions(s,automatic=false){
  if(s.finished)return [];
  if(s.leave>0)return [{id:"leave",label:"休職の残り"+s.leave+"日を進める",note:"休職中は無給。",cash:-C.cost,stress:-leaveDayRecovery(s.leave),work:false,leaveDays:s.leave}];
  if(s.leaveOffer&&s.stress>=100)return [{id:"requestLeave",label:"7日間休職する",note:"期間中は無給。"+stressLabel(-C.leaveRecovery)+"。",cash:-C.cost,stress:-leaveDayRecovery(C.leaveLength),work:false,leaveDays:C.leaveLength}];
- const t=s.today,workBase=t.base,isWeekend=weekend(s.day),restBase=-10+(t.offDuty?currentEvent(s)[3]:0);
+ const t=s.today,workBase=t.base,isWeekend=weekend(s.day),restBase=-C.weekendRecovery+(t.offDuty?currentEvent(s)[3]:0);
  const basic=isWeekend?
  [{id:"rest",label:"休日はゆっくり休む",note:"土日は勤務なし。気持ちを整える。",cash:-C.cost,stress:restBase,work:false},
  {id:"overtime",label:"残業する",note:"土日は勤務なし",cash:0,stress:0,work:false,disabled:true,weekendDisabled:true}]:
@@ -949,12 +953,14 @@ function paintStressRange(el,range){
 function actionStressRange(s,a){
  return stressBounds(possibleResponseDeltas(s,a).map(x=>a.stress+x));
 }
-function eventStressRange(s,pendingAction=null){
- // Attribute only the event and its possible responses, not the visit
- // workload, overtime, recreation or another day's carry-over.
- const t=s.today,event=currentEvent(s);
- const a=pendingAction||actions(s).find(a=>a.id===(weekend(s.day)?"rest":"work"));
- const rawBase=a?.rawBase??(t.offDuty?-10+event[3]:t.base);
+function eventStressRange(s){
+ const event=currentEvent(s),isWeekend=weekend(s.day);
+ const a=actions(s).find(a=>a.id===(isWeekend?"rest":"work"));
+ // On weekdays the event preview is exactly the regular-hours preview,
+ // even while resolving a response after choosing overtime or recreation.
+ if(!isWeekend&&a)return actionStressRange(s,a);
+ // The weekend event preview excludes the separate natural rest benefit.
+ const rawBase=a?.rawBase??(-C.weekendRecovery+event[3]);
  const baseWithoutEvent=manualStressDelta(s,rawBase-event[3]);
  return stressBounds(possibleResponseDeltas(s,a).map(x=>manualStressDelta(s,rawBase)+x-baseWithoutEvent));
 }
@@ -2177,20 +2183,18 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  const wasStress=s.stress;
  const responseStress=chosen?responseStressDelta(s,a,chosen.outcome.stress,automatic):0;
  s.cash+=a.cash;applyDailyStress(s,a,a.stress+responseStress,automatic);
- if(a.work)s.follow=0;
  if(chosen){
   const {label,outcome,nurse}=chosen;
   const previous=relationOf(nurse);
   if(nurse)nurse.relation=Math.max(-3,Math.min(3,previous+outcome.relation));
   const relationChange=nurse?nurse.relation-previous:0;
-  s.follow=outcome.follow;
-  s.lastDecision={label,automatic,text:outcome.text,failureReason:chosen.failureReason,stress:responseStress,relation:relationChange,follow:outcome.follow,nurseName:nurse?.name||""};
+  s.lastDecision={label,automatic,text:outcome.text,failureReason:chosen.failureReason,stress:responseStress,relation:relationChange,nurseName:nurse?.name||""};
  }
  if(id==="requestLeave"){s.leaveOffer=false;s.troubleDays=0;s.leave=C.leaveLength-1;s.leaveCount++;addLog(s,"休職を選択した。7日間の休養を取る。","normal")}
  else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0){s.troubleDays=2;addLog(s,"休職期間が終了した。復職後も重大な問題への対応が続く。","positive")}}
  if(a.work||(!a.leaveDays&&s.today.offDuty)){
   const event=currentEvent(s);
-  const response=chosen?" ／ 対応："+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+(responseStress===0?"消耗 0":historyStressLabel(responseStress))+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+(s.lastDecision?.follow?" ／ 次回 "+delta(s.lastDecision.follow):"")+"）":"";
+  const response=chosen?" ／ 対応："+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+(responseStress===0?"消耗 0":historyStressLabel(responseStress))+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+"）":"";
   addLog(s,"今日のイベント："+event[1]+"。"+eventDescription(s,event)+response,s.today.major||s.today.incident?"incident":event[3]<0?"positive":"normal");
  }
  addLog(s,(a.leaveDays?"休職して過ごした":a.label)+"。収支 "+moneyDelta(a.cash)+"／"+historyStressLabel(s.stress-wasStress)+(a.recreation?"（気分転換 "+historyStressLabel(-a.recovery)+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
@@ -2218,7 +2222,7 @@ function makeHistory(item){
  const span=document.createElement("span");span.className=item.kind;
  // Normalize legacy saved logs when displayed and individually color only
  // the stress/recovery values. Money and relationship signs are unchanged.
- const text=String(item.text||"").replace(/ストレス(?:補正)?\s*([+＋−－\-±])\s*(\d+)/g,(_,sign,n)=>historyStressLabel(sign==="±"?0:["+","＋"].includes(sign)?Number(n):-Number(n)))
+ const text=String(item.text||"").replace(/ ／ 次回 [＋+−－\-±]\d+/g,"").replace(/ストレス(?:補正)?\s*([+＋−－\-±])\s*(\d+)/g,(_,sign,n)=>historyStressLabel(sign==="±"?0:["+","＋"].includes(sign)?Number(n):-Number(n)))
   .replace(/回復(?:効果)?\s*[−－\-]\s*(\d+)/g,(_,n)=>historyStressLabel(-Number(n)))
   .replace(/(ストレス|回復)(\d+)(?!\d|以上|以下|に|台)/g,(_,label,n)=>historyStressLabel(label==="ストレス"?Number(n):-Number(n)));
  const pieces=text.split(/([↑↓]\s*\d+)/g);
@@ -2276,7 +2280,7 @@ function render(){
   $("eventType").textContent=(t.major?(t.incident?"重大インシデント":"重大トラブル／"+category):t.incident?"インシデント":category)+(t.incident?"":event[3]<0?"（良）":event[3]>0?"（悪）":"");
   $("eventTitle").textContent=event[1];
   $("eventText").textContent=eventDescription(s,event,choiceScene&&(t.major||decisions[event[1]])?choiceScene.prompt:event[2]);
-  const eventRange=eventStressRange(s,choiceScene?pending:null);
+  const eventRange=eventStressRange(s);
   paintStressRange($("eventImpact"),eventRange);
   $("eventImpact").className="event-impact event-stress "+stressRangeColor(eventRange);
  }
@@ -2284,7 +2288,7 @@ function render(){
  $("leaveNote").hidden=true;$("leaveNote").textContent="";
  $("dockHead").hidden=!choiceScene&&!atLimit&&!inLeave;$("choiceHeading").textContent=atLimit?"休職の判断":choiceScene?"どう対応する？":inLeave?"休職中":"";
  $("backChoice").hidden=!choiceScene;
- $("choiceHelp").hidden=!!choiceScene||atLimit||inLeave||s.finished;$("choiceHelp").textContent=isWeekend?"差引＝1日の変動・土日は給与なし":"差引＝業務・出来事・気分転換を合算";
+ $("choiceHelp").hidden=!!choiceScene||atLimit||inLeave||s.finished;$("choiceHelp").textContent=isWeekend?"差引＝1日の変動・土日は給与なし":"差引＝出来事・残業・気分転換を合算";
  $("choices").className="choices "+(choiceScene?"branch":"daily");
  if(choiceScene){
   const buttons=choiceScene.options.map((o,i)=>{
