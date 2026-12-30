@@ -201,7 +201,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.40 -->
+<!-- v1.41 -->
 <script>
 "use strict";
 const C={
@@ -225,7 +225,42 @@ const RECREATION=[
  {id:"hair",label:"美容院",cost:8000,recovery:16},
  {id:"massage",label:"マッサージ",cost:7000,recovery:18},
  {id:"party",label:"飲み会に行く",cost:10000,recovery:20},
- {id:"oshi",label:"推し活",cost:15000,recovery:25}
+ {id:"oshi",label:"推し活",cost:15000,recovery:25},
+ {id:"walk",label:"近所を散歩",cost:0,recovery:3},
+ {id:"drama",label:"ドラマを1話観る",cost:0,recovery:3},
+ {id:"coffee",label:"コンビニコーヒー",cost:250,recovery:3},
+ {id:"bread",label:"好きなパンを買う",cost:400,recovery:3},
+ {id:"icecream",label:"アイスを買う",cost:300,recovery:3},
+ {id:"flowers",label:"花を一輪買う",cost:500,recovery:3},
+ {id:"handcream",label:"ハンドクリーム",cost:800,recovery:3},
+ {id:"faceMask",label:"シートマスク",cost:400,recovery:3},
+ {id:"manga",label:"漫画を買う",cost:800,recovery:5},
+ {id:"cake",label:"ケーキ屋に寄る",cost:900,recovery:5},
+ {id:"smallGoods",label:"雑貨を買う",cost:1200,recovery:5},
+ {id:"book",label:"文庫本を買う",cost:1000,recovery:5},
+ {id:"specialSnack",label:"お取り寄せおやつ",cost:1500,recovery:6},
+ {id:"ramen",label:"一人ラーメン",cost:1200,recovery:6},
+ {id:"bakeryLunch",label:"パン屋でランチ",cost:1300,recovery:6},
+ {id:"tea",label:"好きな紅茶を買う",cost:1500,recovery:6},
+ {id:"botanical",label:"植物園を散策",cost:1300,recovery:7},
+ {id:"stoneSpa",label:"岩盤浴",cost:1500,recovery:7},
+ {id:"yoga",label:"ヨガ教室",cost:1500,recovery:7},
+ {id:"pancake",label:"子どもとパンケーキ",cost:1800,recovery:7},
+ {id:"soloSushi",label:"一人でお寿司",cost:2200,recovery:8},
+ {id:"museum",label:"美術館に行く",cost:1800,recovery:8},
+ {id:"books",label:"本を2冊買う",cost:2000,recovery:8},
+ {id:"homePizza",label:"家でピザを食べる",cost:2200,recovery:8},
+ {id:"friendCafe",label:"友人とお茶",cost:2500,recovery:9},
+ {id:"nearbyTrip",label:"近場にお出かけ",cost:3000,recovery:10},
+ {id:"craft",label:"ハンドメイド体験",cost:2000,recovery:10},
+ {id:"perfume",label:"香水を買う",cost:4000,recovery:11},
+ {id:"familyOuting",label:"家族でお出かけ",cost:5000,recovery:12},
+ {id:"shoes",label:"靴を買う",cost:6000,recovery:13},
+ {id:"hotelLunch",label:"ホテルでランチ",cost:6000,recovery:15},
+ {id:"hotSpringTrip",label:"日帰り温泉旅",cost:8000,recovery:16},
+ {id:"esthetic",label:"エステに行く",cost:7000,recovery:18},
+ {id:"musicLive",label:"ライブに行く",cost:10000,recovery:20},
+ {id:"theater",label:"舞台を観に行く",cost:15000,recovery:25}
 ];
 const patientTypes=[
  ["何度も感謝してくれる",-4,"訪問の最後に丁寧にお礼を言ってくださった。"],
@@ -655,11 +690,27 @@ function validRecreation(ids,s=null){
 }
 function drawRecreation(previous,required,s=null){
  const pool=recreationPool(s);
- const pairs=pool.flatMap((a,i)=>pool.slice(i+1).map(b=>[a.id,b.id]));
  const validRequired=pool.some(r=>r.id===required)?required:null;
- const available=pairs.filter(pair=>(!validRequired||pair.includes(validRequired))&&(!validRecreation(previous,s)||!pair.every(id=>previous.includes(id))));
- const fallback=validRequired?pairs.filter(pair=>pair.includes(validRequired)):pairs;
- return pick(available.length?available:fallback);
+ const hasPrevious=validRecreation(previous,s);
+ // Preserve the original 6:11 small/large option mix before the manual phase,
+ // even though small everyday activities now have more distinct labels.
+ const small=pool.filter(r=>r.recovery<=C.manualRecoveryMax).length,large=pool.length-small;
+ const largeWeight=large?small*11/(large*6):1;
+ const weight=r=>r.recovery<=C.manualRecoveryMax?1:largeWeight;
+ const pairs=[],fallback=[];
+ let total=0;
+ for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
+  const a=pool[i],b=pool[j];
+  if(validRequired&&a.id!==validRequired&&b.id!==validRequired)continue;
+  const pair=[a.id,b.id];
+  fallback.push(pair);
+  if(hasPrevious&&pair.every(id=>previous.includes(id)))continue;
+  const w=weight(a)*weight(b);
+  total+=w;pairs.push({pair,total});
+ }
+ if(!pairs.length)return pick(fallback);
+ const roll=rng()*total;
+ return (pairs.find(p=>roll<p.total)||pairs[pairs.length-1]).pair;
 }
 function ensureRecreation(s){
  const pool=recreationPool(s);
