@@ -205,7 +205,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.46 -->
+<!-- v1.47 -->
 <script>
 "use strict";
 const C={
@@ -918,13 +918,13 @@ function possibleResponseDeltas(s,a){
   .map(raw=>responseStressDelta(s,a,raw));
 }
 function stressBounds(values){return {min:Math.min(...values),max:Math.max(...values)}}
-function stressLabel(n){return n>0?"ストレス"+n:n<0?"回復"+Math.abs(n):"変化なし"}
+function stressLabel(n){return n>0?"↑ "+n:n<0?"↓ "+Math.abs(n):"変化なし"}
 function stressColor(n){return n>0?"bad":n<0?"good":""}
 function stressRangeText(range){
  const {min,max}=range;
  if(min===max)return stressLabel(min);
- if(min>=0)return "ストレス"+min+"〜"+max;
- if(max<=0)return "回復"+Math.abs(max)+"〜"+Math.abs(min);
+ if(min>=0)return "↑ "+min+"〜"+max;
+ if(max<=0)return "↓ "+Math.abs(max)+"〜"+Math.abs(min);
  return stressLabel(min)+"〜"+stressLabel(max);
 }
 function stressRangeColor(range){return range.min>=0&&range.max>0?"bad":range.max<=0&&range.min<0?"good":""}
@@ -2209,10 +2209,11 @@ function makeHistory(item){
  // Normalize legacy saved logs when displayed and individually color only
  // the stress/recovery values. Money and relationship signs are unchanged.
  const text=String(item.text||"").replace(/ストレス(?:補正)?\s*([+＋−－\-±])\s*(\d+)/g,(_,sign,n)=>stressLabel(sign==="±"?0:["+","＋"].includes(sign)?Number(n):-Number(n)))
-  .replace(/回復(?:効果)?\s*[−－\-]\s*(\d+)/g,(_,n)=>"回復"+n);
- const pieces=text.split(/((?:ストレス|回復)\d+)/g);
+  .replace(/回復(?:効果)?\s*[−－\-]\s*(\d+)/g,(_,n)=>stressLabel(-Number(n)))
+  .replace(/(ストレス|回復)(\d+)(?!\d|以上|以下|に|台)/g,(_,label,n)=>stressLabel(label==="ストレス"?Number(n):-Number(n)));
+ const pieces=text.split(/([↑↓]\s*\d+)/g);
  if(pieces.length===1)span.textContent=text;
- else for(const part of pieces){if(!part)continue;const piece=document.createElement("span");piece.textContent=part;piece.className=/^ストレス\d+$/.test(part)?"bad":/^回復\d+$/.test(part)?"good":"";span.append(piece)}
+ else for(const part of pieces){if(!part)continue;const piece=document.createElement("span");piece.textContent=part;piece.className=/^↑\s*\d+$/.test(part)?"bad":/^↓\s*\d+$/.test(part)?"good":"";span.append(piece)}
  li.append(time,span);return li;
 }
 function rosterRow(name,trait){const li=document.createElement("li"),n=document.createElement("strong"),d=document.createElement("span");n.textContent=name;d.textContent=trait;li.append(n,d);return li}
