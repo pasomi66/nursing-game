@@ -178,7 +178,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
  </div>
  <section class="dock" id="actionPanel" aria-label="選択肢">
   <div id="autoBar" class="auto-bar">
-   <div class="auto-controls" id="autoControls"><span class="auto-label" title="5秒で1日進行">自動</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
+   <div class="auto-controls" id="autoControls"><span class="auto-label" title="3秒で1日進行">自動</span><div class="auto-modes" role="group" aria-label="自動勤務スタイル"><button type="button" id="styleWork" aria-pressed="true">定時退勤</button><button type="button" id="styleOvertime" aria-pressed="false">残業</button></div><button type="button" id="autoToggle" class="auto-toggle" aria-pressed="false">自動開始</button></div>
    <p id="autoMessage" class="auto-message" hidden aria-live="polite"></p>
   </div>
   <div id="choiceArea">
@@ -211,7 +211,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.54 -->
+<!-- v1.55 -->
 <script>
 "use strict";
 const C={
@@ -660,7 +660,7 @@ const patientGiven=["和子","幸子","正子","文子","久美子","恵子","�
 const nurseGiven=["美咲","遥","明日香","彩","麻衣","直子","由美","真紀","奈緒","絵里","美穂","真由","香織","咲","舞","佳奈","朋子","里奈","優子","理恵","明子","恵","紗季","あかり","千尋","春香","優","悠人","拓也","直樹","大輔"];
 const KEY="kyo-mo-homon-v1",RECORD=KEY+"-record";
 const SKILL_KEYS=["nursing","tolerance","communication"],SKILL_START=0,SKILL_CAP=999900;
-const AUTO_MS=5000,AUTO_SESSION_MS=420000,AUTO_CATCHUP_LIMIT=AUTO_SESSION_MS/AUTO_MS;
+const AUTO_MS=3000,AUTO_SESSION_MS=420000,AUTO_CATCHUP_LIMIT=AUTO_SESSION_MS/AUTO_MS;
 const $=id=>document.getElementById(id),rng=Math.random;
 const rand=(min,max)=>min+Math.floor(rng()*(max-min+1));
 const pick=x=>x[rand(0,x.length-1)];
@@ -1955,7 +1955,7 @@ function toggleAuto(){
   const why=autoBlocker(s);
   if(why)pauseAuto(s,why);
   else{
-   // Natural end starts a fresh 84-day window; a temporary pause resumes
+   // Natural end starts a fresh 140-day window; a temporary pause resumes
    // the remainder of the same window. Stress and the difficulty phase persist.
    if(s.autoSessionEnded||s.autoDays>=AUTO_CATCHUP_LIMIT)s.autoDays=0;
    s.autoSessionEnded=false;
