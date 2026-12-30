@@ -41,6 +41,7 @@ h1{font-size:20px;letter-spacing:.025em;line-height:1.15}.header-day{text-align:
 .event-card h2{font-size:18px;line-height:1.35;margin:0 0 5px;letter-spacing:-.02em}
 .event-card p{line-height:1.5;font-size:13px;color:#405557}
 .event-impact{margin-top:6px;font-size:11px;font-weight:650}
+.event-impact.event-stress{font-size:17px;font-weight:800;line-height:1.35;font-variant-numeric:tabular-nums}
 .people{display:grid;gap:7px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .people:empty{display:none}
 .person{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:start;gap:7px}
@@ -70,6 +71,7 @@ h1{font-size:20px;letter-spacing:.025em;line-height:1.15}.header-day{text-align:
 .choice-note{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px}
 .delta{width:100%;display:flex;gap:4px;align-items:center;justify-content:space-between;white-space:nowrap;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums}
 .delta span{display:block}
+.delta.has-range{flex-wrap:wrap;row-gap:1px}
 .choices.branch .choice{min-height:49px;background:var(--card);padding:8px 12px}
 .choice-help{font-size:10px;color:var(--muted);margin:5px 1px 1px;line-height:1.3}
 .leave-note{font-size:11px;line-height:1.35;color:var(--muted);margin:-1px 0 5px}
@@ -202,7 +204,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.44 -->
+<!-- v1.45 -->
 <script>
 "use strict";
 const C={
@@ -216,7 +218,7 @@ const RECREATION=[
  {id:"lunch",label:"一人ランチ",cost:1500,recovery:6},
  {id:"spa",label:"スーパー銭湯",cost:1200,recovery:7},
  {id:"movie",label:"映画鑑賞",cost:2000,recovery:8},
- {id:"friendLunch",label:"友人とランチ",cost:2500,recovery:9},
+ {id:"friendLunch",label:"友人とランチ",cost:2500,recovery:10},
  {id:"deli",label:"デパ地下で買い物",cost:3000,recovery:10},
  {id:"karaoke",label:"一人カラオケ",cost:2000,recovery:10},
  {id:"cosmetics",label:"化粧品を買う",cost:4000,recovery:11},
@@ -224,9 +226,9 @@ const RECREATION=[
  {id:"clothes",label:"洋服を買う",cost:6000,recovery:13},
  {id:"nails",label:"ネイルサロン",cost:6000,recovery:15},
  {id:"hair",label:"美容院",cost:8000,recovery:16},
- {id:"massage",label:"マッサージ",cost:7000,recovery:18},
- {id:"party",label:"飲み会に行く",cost:10000,recovery:20},
- {id:"oshi",label:"推し活",cost:15000,recovery:25},
+ {id:"massage",label:"マッサージ",cost:7000,recovery:17},
+ {id:"party",label:"飲み会に行く",cost:10000,recovery:18},
+ {id:"oshi",label:"推し活",cost:15000,recovery:19},
  {id:"walk",label:"近所を散歩",cost:0,recovery:3},
  {id:"drama",label:"ドラマを1話観る",cost:0,recovery:3},
  {id:"coffee",label:"コンビニコーヒー",cost:250,recovery:3},
@@ -251,7 +253,7 @@ const RECREATION=[
  {id:"museum",label:"美術館に行く",cost:1800,recovery:8},
  {id:"books",label:"本を2冊買う",cost:2000,recovery:8},
  {id:"homePizza",label:"家でピザを食べる",cost:2200,recovery:8},
- {id:"friendCafe",label:"友人とお茶",cost:2500,recovery:9},
+ {id:"friendCafe",label:"友人とお茶",cost:2500,recovery:10},
  {id:"nearbyTrip",label:"近場にお出かけ",cost:3000,recovery:10},
  {id:"craft",label:"ハンドメイド体験",cost:2000,recovery:10},
  {id:"perfume",label:"香水を買う",cost:4000,recovery:11},
@@ -259,9 +261,9 @@ const RECREATION=[
  {id:"shoes",label:"靴を買う",cost:6000,recovery:13},
  {id:"hotelLunch",label:"ホテルでランチ",cost:6000,recovery:15},
  {id:"hotSpringTrip",label:"日帰り温泉旅",cost:8000,recovery:16},
- {id:"esthetic",label:"エステに行く",cost:7000,recovery:18},
- {id:"musicLive",label:"ライブに行く",cost:10000,recovery:20},
- {id:"theater",label:"舞台を観に行く",cost:15000,recovery:25}
+ {id:"esthetic",label:"エステに行く",cost:7000,recovery:17},
+ {id:"musicLive",label:"ライブに行く",cost:10000,recovery:18},
+ {id:"theater",label:"舞台を観に行く",cost:15000,recovery:19}
 ];
 const patientTypes=[
  ["何度も感謝してくれる",-4,"訪問の最後に丁寧にお礼を言ってくださった。"],
@@ -884,7 +886,7 @@ function manualStressDelta(s,raw){
 function manualAction(s,a){
  const rawBase=a.stress+(a.recreation?a.recovery:0);
  const adjustedBase=manualStressDelta(s,rawBase);
- const recovery=a.recreation?Math.max(1,adjustedBase-manualStressDelta(s,a.stress)):0;
+ const recovery=a.recreation?(a.recovery>C.lowRecoveryMax?a.recovery:Math.max(1,adjustedBase-manualStressDelta(s,a.stress))):0;
  const note=a.recreation?"費用 "+yen(a.cost)+"／気分転換 −"+recovery:a.id==="overtime"?"時短勤務の定時を超えて残業。追加収入 "+yen(C.overtime)+"／ストレス "+delta(adjustedBase-manualStressDelta(s,rawBase-C.overtime))+"。":a.note;
  return {...a,rawBase,adjustedBase,stress:adjustedBase-recovery,note,...(a.recreation?{recovery}:{})};
 }
@@ -903,15 +905,31 @@ function actions(s,automatic=false){
   basic.push({id:r.id,label:r.label,note:"費用 "+yen(r.cost)+"／気分転換 −"+r.recovery,cash:(isWeekend?0:C.wage)-C.cost-r.cost,stress:(isWeekend?restBase:workBase)-r.recovery,work:!isWeekend,recreation:true,recovery:r.recovery,cost:r.cost});
  }
  const list=basic.map(a=>automatic||a.weekendDisabled?a:manualAction(s,a));
- // Near 90 the existing endgame scaling rounds effects to integers. Keep
- // the expensive choice meaningfully stronger even when rounding ties them.
- const [low,high]=list.filter(a=>a.recreation);
- if(low&&high&&high.recovery<=low.recovery){
-  const extra=low.recovery+1-high.recovery;
-  high.recovery+=extra;high.stress-=extra;
-  high.note="費用 "+yen(high.cost)+"／気分転換 −"+high.recovery;
- }
  return list.map(a=>({...a,disabled:!!(a.disabled||(a.recreation&&!canAffordRecreation(s,a)))}));
+}
+function responseStressDelta(s,a,raw,automatic=false){
+ return automatic?raw:manualStressDelta(s,a.rawBase+raw)-a.adjustedBase;
+}
+function possibleResponseDeltas(s,a){
+ const branch=a?.work?scenarioFor(s):null;
+ if(!branch)return [0];
+ return branch.options.flatMap(o=>o.bad?[o.good.stress,o.bad.stress]:[o.good.stress])
+  .map(raw=>responseStressDelta(s,a,raw));
+}
+function stressBounds(values){return {min:Math.min(...values),max:Math.max(...values)}}
+function stressRangeText(range){return range.min===range.max?delta(range.min):delta(range.min)+"〜"+delta(range.max)}
+function stressRangeColor(range){return range.min>=0&&range.max>0?"bad":range.max<=0&&range.min<0?"good":""}
+function actionStressRange(s,a){
+ return stressBounds(possibleResponseDeltas(s,a).map(x=>a.stress+x));
+}
+function eventStressRange(s,pendingAction=null){
+ // Attribute only the event and its possible responses, not the visit
+ // workload, overtime, recreation or another day's carry-over.
+ const t=s.today,event=currentEvent(s);
+ const a=pendingAction||actions(s).find(a=>a.id===(weekend(s.day)?"rest":"work"));
+ const rawBase=a?.rawBase??(t.offDuty?-10+event[3]:t.base);
+ const baseWithoutEvent=manualStressDelta(s,rawBase-event[3]);
+ return stressBounds(possibleResponseDeltas(s,a).map(x=>manualStressDelta(s,rawBase)+x-baseWithoutEvent));
 }
 function normalizeGrowth(s){
  if(!s.skills||typeof s.skills!=="object")s.skills={};
@@ -2130,7 +2148,7 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  const chosen=branch?chooseOutcome(s,selection):null;
  s.pending=null;s.lastDecision=null;s.autoReason="";
  const wasStress=s.stress;
- const responseStress=!chosen?0:automatic?chosen.outcome.stress:manualStressDelta(s,a.rawBase+chosen.outcome.stress)-a.adjustedBase;
+ const responseStress=chosen?responseStressDelta(s,a,chosen.outcome.stress,automatic):0;
  s.cash+=a.cash;applyDailyStress(s,a,a.stress+responseStress,automatic);
  if(a.work)s.follow=0;
  if(chosen){
@@ -2222,10 +2240,9 @@ function render(){
   $("eventType").textContent=(t.major?(t.incident?"重大インシデント":"重大トラブル／"+category):t.incident?"インシデント":category)+(t.incident?"":event[3]<0?"（良）":event[3]>0?"（悪）":"");
   $("eventTitle").textContent=event[1];
   $("eventText").textContent=eventDescription(s,event,choiceScene&&(t.major||decisions[event[1]])?choiceScene.prompt:event[2]);
-  const rawBase=t.offDuty?-10+event[3]:t.base;
-  const eventStress=manualStressDelta(s,rawBase)-manualStressDelta(s,rawBase-event[3]);
-  $("eventImpact").textContent=(t.offDuty?"休日の連絡 ":"イベントストレス ")+delta(eventStress);
-  $("eventImpact").className="event-impact "+(eventStress>0?"bad":eventStress<0?"good":"");
+  const eventRange=eventStressRange(s,choiceScene?pending:null);
+  $("eventImpact").textContent=(t.offDuty?"休日の連絡 ":"イベントストレス ")+stressRangeText(eventRange);
+  $("eventImpact").className="event-impact event-stress "+stressRangeColor(eventRange);
  }
  $("leaveDays").textContent=inLeave?"残り "+s.leave+"日":"";
  $("leaveNote").hidden=true;$("leaveNote").textContent="";
@@ -2249,7 +2266,8 @@ function render(){
   const noteText=a.weekendDisabled?"土日は勤務なし":a.recreation&&a.disabled?"所持金不足":a.leaveDays?"無給・一括進行":"";
   if(noteText){const note=document.createElement("span");note.className="choice-note";note.textContent=noteText;b.append(note)}
   if(a.weekendDisabled)return b;
-  const right=document.createElement("span");right.className="delta";const m=document.createElement("span"),st=document.createElement("span");m.className=a.recreation?"bad":a.cash>=0?"good":"bad";m.textContent=a.recreation?"費用 "+yen(a.cost):moneyDelta(a.cash*(a.leaveDays||1));st.className=a.recreation?"good":a.stress>0?"bad":a.stress<0?"good":"";st.textContent=a.recreation?"回復 −"+a.recovery:"ストレス "+delta(a.leaveDays?-Math.min(s.stress,leaveTotalRecovery(a.leaveDays)):a.stress);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
+  const range=a.leaveDays?stressBounds([-Math.min(s.stress,leaveTotalRecovery(a.leaveDays))]):a.recreation?null:actionStressRange(s,a);
+  const right=document.createElement("span");right.className="delta"+(range&&range.min!==range.max?" has-range":"");const m=document.createElement("span"),st=document.createElement("span");m.className=a.recreation?"bad":a.cash>=0?"good":"bad";m.textContent=a.recreation?"費用 "+yen(a.cost):moneyDelta(a.cash*(a.leaveDays||1));st.className=a.recreation?"good":stressRangeColor(range);st.textContent=a.recreation?"回復 −"+a.recovery:"ストレス "+stressRangeText(range);right.append(m,st);b.append(right);b.addEventListener("click",()=>step(a.id));return b
  }));
  $("history").replaceChildren(...s.history.slice(0,6).map(makeHistory));
  $("oldHistory").replaceChildren(...s.history.slice(6).map(makeHistory));$("historyMore").hidden=s.history.length<=6;
