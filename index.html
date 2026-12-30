@@ -120,9 +120,10 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 .encounter-details summary{font-size:11px;font-weight:650;color:var(--muted);cursor:pointer;line-height:1.5;padding:3px 0;list-style-position:inside}
 .encounter-details .people{margin-top:3px;padding-top:6px;border-top:0}
 .outcome-panel{padding:7px 10px}
-.outcome-panel h2{font-size:11px;color:var(--muted)}
-.outcome-panel p{margin-top:2px}
-.outcome-detail{font-size:10px!important}
+.failure-head{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
+.outcome-panel .failure-head h2{font-size:13px;font-weight:800;color:var(--red)}
+.outcome-panel .outcome-detail{font-size:12px!important;font-weight:750;white-space:nowrap}
+#outcomeReason{font-size:14px;font-weight:750;line-height:1.4;margin-top:3px;color:#803e37}
 .hud-change:empty{display:none}
 #choiceHelp{font-size:10px;margin-top:4px}
 @media(max-height:660px){.encounter-details{margin-top:4px;padding-top:1px}}
@@ -157,8 +158,8 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
  </div>
  <p class="flavor-line" id="stressFlavor" data-band="1" aria-label="今日の心身の様子"></p>
  <div class="story" id="story" aria-label="今日の出来事">
+  <section id="outcomePanel" class="outcome-panel bad-outcome" hidden aria-live="polite"><div class="failure-head"><h2 id="outcomeHeading">対応失敗</h2><span id="outcomeDetail" class="outcome-detail"></span></div><p id="outcomeReason" hidden></p></section>
   <section id="over" class="gameover" hidden aria-live="polite"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><p id="overComment" class="ending-comment"></p><div class="result-metrics"><div><span>今回の勤続</span><strong id="overDays">0<small>日</small></strong></div><div><span>最高勤続</span><strong id="overBest">0<small>日</small></strong></div></div><p class="record-note" id="overRecord"></p><p class="ending-record-comment" id="overRecordComment" hidden></p><button type="button" id="again" class="retry">もう一度（自動開始）</button></section>
-  <section id="outcomePanel" class="outcome-panel" hidden aria-live="polite"><h2 id="outcomeHeading">選んだ対応の結果</h2><p id="outcomeText"></p><p id="outcomeReason" hidden></p><p id="outcomeDetail" class="outcome-detail"></p></section>
   <section id="todayPanel" aria-label="今日の職場">
    <div class="event-card" id="eventCard">
     <div class="event-meta"><span class="event-type" id="eventType"></span><span class="kicker" id="todayVisits"></span></div>
@@ -201,7 +202,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.42 -->
+<!-- v1.43 -->
 <script>
 "use strict";
 const C={
@@ -2144,7 +2145,7 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0){s.troubleDays=2;addLog(s,"休職期間が終了した。復職後も重大な問題への対応が続く。","positive")}}
  if(a.work||(!a.leaveDays&&s.today.offDuty)){
   const event=currentEvent(s);
-  const response=chosen?" ／ 対応："+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（ストレス補正 "+delta(responseStress)+"）":"";
+  const response=chosen?" ／ 対応："+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（ストレス補正 "+delta(responseStress)+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+(s.lastDecision?.follow?" ／ 次回 "+delta(s.lastDecision.follow):"")+"）":"";
   addLog(s,"今日のイベント："+event[1]+"。"+eventDescription(s,event)+response,s.today.major||s.today.incident?"incident":event[3]<0?"positive":"normal");
  }
  addLog(s,(a.leaveDays?"休職して過ごした":a.label)+"。収支 "+moneyDelta(a.cash)+"／ストレス "+delta(s.stress-wasStress)+(a.recreation?"（回復効果 −"+a.recovery+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
@@ -2196,23 +2197,21 @@ function render(){
  const available=s.nurses.filter(n=>n.leave===0).length+(inLeave?0:1);
  $("nurseCount").innerHTML=numberLabel(available,"名");
  $("station").textContent=s.stationRisk>=16?"資金難":s.stationRisk>=8?"注意":"安定";$("station").className=s.stationRisk>=8?"bad":"";
- const last=s.lastDecision;
- $("outcomePanel").hidden=s.finished||!last||last.automatic||!!choiceScene||atLimit;
- if(last){
-  $("outcomePanel").className="outcome-panel "+(last.failureReason||last.stress>0?"bad-outcome ":"")+(last.automatic?"auto-outcome":"");
-  $("outcomeHeading").textContent="前日の対応："+last.label;
-  $("outcomeText").textContent=last.text;
-  $("outcomeReason").hidden=!last.failureReason;
-  $("outcomeReason").textContent=last.failureReason?"理由："+last.failureReason:"";
-  $("outcomeDetail").textContent="ストレス "+delta(last.stress)+(last.relation?" ／ 関係 "+delta(last.relation):"")+(last.follow?" ／ 次回 "+delta(last.follow):"");
-  $("outcomeDetail").className="outcome-detail "+(last.stress>0?"bad":"good");
- }
+ const last=s.lastDecision,failed=!!last?.failureReason;
+ // Only an actual adverse branch appears in this compact alert. Successes
+ // and deterministic trade-offs remain in the history, not the main screen.
+ const showFailure=failed&&!choiceScene&&(!last.automatic||!s.autoEnabled);
+ $("outcomePanel").hidden=!showFailure;
+ $("outcomeReason").hidden=!showFailure;
+ $("outcomeReason").textContent=showFailure?"理由："+last.failureReason:"";
+ $("outcomeDetail").textContent=showFailure?"ストレス補正 "+delta(last.stress):"";
+ $("outcomeDetail").className="outcome-detail "+(last?.stress>0?"bad":last?.stress<0?"good":"");
  $("todayVisits").textContent=inLeave?"休職中":atLimit?"要判断":isWeekend?"休日・訪問なし":"訪問 "+t.visits+"件";
  const card=$("eventCard"),event=currentEvent(s);
 
  if(atLimit){
   card.className="event-card incident";$("eventType").textContent="勤務継続の危機";$("eventTitle").textContent="ストレスが100に達した";
-  $("eventText").textContent="7日間の休職が認められた。ストレスが30回復する。"+(last?.failureReason?" 直前の対応が難航した理由："+last.failureReason:"");$("eventImpact").textContent="無給／生活費 "+yen(C.cost*C.leaveLength);$("eventImpact").className="event-impact bad";
+  $("eventText").textContent="7日間の休職が認められた。ストレスが30回復する。";$("eventImpact").textContent="無給／生活費 "+yen(C.cost*C.leaveLength);$("eventImpact").className="event-impact bad";
  }else if(inLeave){
   card.className="event-card positive";$("eventType").textContent="休養";$("eventTitle").textContent="今日は仕事から離れる日";
   $("eventText").textContent="少しずつ気持ちを回復する時間。";$("eventImpact").textContent="残り "+s.leave+"日分をまとめて進める";$("eventImpact").className="event-impact good";
@@ -2261,7 +2260,7 @@ function render(){
  if(s.finished){
   const newBest=done>s.previousRecord;
   $("over").className="gameover"+(newBest?" new-record":"");
-  $("overDesc").textContent=s.reason+(last?.failureReason?" 直前の対応が難航した理由："+last.failureReason:"");
+  $("overDesc").textContent=s.reason;
   $("overComment").textContent=endingComment(s);
   $("overRecordComment").hidden=!newBest;
   $("overRecordComment").textContent=newBest?endingComment(s,"record"):"";
