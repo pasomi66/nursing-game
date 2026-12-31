@@ -130,9 +130,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 .encounter-details .people{margin-top:3px;padding-top:6px;border-top:0}
 .outcome-panel{padding:7px 10px}
 .failure-head{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
-.outcome-panel .failure-head h2{font-size:13px;font-weight:800;color:var(--red)}
+.outcome-panel .failure-head h2{font-size:13px;font-weight:800;color:var(--teal)}
+.outcome-panel.bad-outcome .failure-head h2{color:var(--red)}
 .outcome-panel .outcome-detail{font-size:12px!important;font-weight:750;white-space:nowrap}
-#outcomeReason{font-size:14px;font-weight:750;line-height:1.4;margin-top:3px;color:#803e37}
+#outcomeReason{font-size:14px;font-weight:750;line-height:1.4;margin-top:3px;color:#315e50}
+.bad-outcome #outcomeReason{color:#803e37}
 .hud-change:empty{display:none}
 #choiceHelp{font-size:10px;margin-top:4px}
 @media(max-height:660px){.encounter-details{margin-top:4px;padding-top:1px}}
@@ -211,11 +213,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.60 -->
+<!-- v1.61 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:3000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendRecovery:6,failureStressScale:1.5,manualResponseChance:.50,majorManualResponseChance:.80,lowRecoveryMax:8,balance:10,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
+ wage:6000,overtime:3000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendRecovery:6,failureStressScale:1.5,responseSuccessFloor:.80,responseSuccessCeiling:.97,responseRiskScale:.25,responseSocialScale:.35,manualResponseChance:.50,majorManualResponseChance:.80,lowRecoveryMax:8,balance:10,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -633,17 +635,37 @@ function scenarioFor(s){
 // The daily flag is saved: opening a screen, going back, or reloading cannot reroll it.
 function manualResponseRequired(s){return s.today.manualResponse!==false}
 function relationOf(n){return n?.relation||0}
+// Use the specific successful result, shortened to one sentence. For
+// emotional or indirect outcomes, state the concrete reason instead.
+const SUCCESS_REASON_OVERRIDES={
+ "他の職員に調整してもらえた。少し安心した。":"他の職員が訪問を引き受けてくれた。",
+ "必要な分だけ担当することになった。":"担当範囲を限定できた。",
+ "短い休憩だったが、気持ちが落ち着いた。":"短時間でも休憩を確保できた。",
+ "同僚はほっとした表情を見せた。":"同僚が悩みを話せた。",
+ "調整の話に切り替わり、少し安心した。":"休みの調整を話し合えた。",
+ "一人で抱えずに済んだ。":"同僚が一緒に考えてくれた。",
+ "関係が少し改善した。":"互いの話を落ち着いて聞けた。",
+ "前向きな気持ちになった。":"新人が感謝を伝えてくれた。",
+ "新人が安心した表情を見せた。":"新人の話を聞けた。",
+ "自分の仕事が誰かの支えだと感じた。":"利用者から感謝を伝えてもらえた。",
+ "お礼を言って、気持ちよく仕事に戻れた。":"管理者のねぎらいを素直に受け取れた。",
+ "気にかけてくれたことは嬉しかった。":"同僚が気にかけてくれた。",
+ "相談できて少し安心した。":"職場に相談できた。",
+ "状況を整理でき、少し安心した。":"相手の話を聞いて状況を整理できた。"
+};
+function shortSuccessReason(text){return SUCCESS_REASON_OVERRIDES[text]||(text.split("。")[0]+"。")}
 function chooseOutcome(s,selection,roll){
  const scene=scenarioFor(s),choice=scene?.options[selection];if(!choice)return null;
  const nurse=s.nurses.find(n=>n.id===s.today.nurseId);
  const relation=relationOf(nurse);
  const trait=nurse?nurseTypes[nurse.type][1]:1;
  const adjustment=choice.social?Math.max(-.18,Math.min(.18,-trait*.025+relation*.035)):0;
- const probability=Math.max(.12,Math.min(.94,choice.chance+adjustment));
+ const probability=Math.max(C.responseSuccessFloor,Math.min(C.responseSuccessCeiling,1-(1-choice.chance)*C.responseRiskScale+adjustment*C.responseSocialScale));
  const outcome=!choice.bad||(roll??rng())<probability?choice.good:choice.bad;
  // The adverse branch has its own situational explanation. No extra roll.
  const failureReason=outcome===choice.bad?outcome.reason:"";
- return {label:choice.label,outcome,nurse,failureReason};
+ const successReason=!failureReason&&outcome===choice.good&&outcome.stress===0?shortSuccessReason(outcome.text):"";
+ return {label:choice.label,outcome,nurse,failureReason,successReason};
 }
 
 const surnames=["佐藤","高橋","田中","伊藤","渡辺","山本","中村","小林","加藤","吉田","山田","佐々木","山口","松本","井上","木村","林","斎藤","清水","山崎","森","池田","橋本","阿部","石川","前田","藤田","岡田","長谷川","村上","近藤","石井","坂本","遠藤","青木","藤井","西村","福田","太田","三浦","小川","原田","中川","中野","松田","中島","小野","田村","竹内","和田"];
@@ -2200,13 +2222,13 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
   const previous=relationOf(nurse);
   if(nurse)nurse.relation=Math.max(-3,Math.min(3,previous+outcome.relation));
   const relationChange=nurse?nurse.relation-previous:0;
-  s.lastDecision={label,automatic,text:outcome.text,failureReason:chosen.failureReason,stress:responseStress,relation:relationChange,nurseName:nurse?.name||""};
+  s.lastDecision={label,automatic,text:outcome.text,failureReason:chosen.failureReason,successReason:!automatic&&manualResponseRequired(s)?chosen.successReason:"",stress:responseStress,relation:relationChange,nurseName:nurse?.name||""};
  }
  if(id==="requestLeave"){s.leaveOffer=false;s.troubleDays=0;s.leave=C.leaveLength-1;s.leaveCount++;addLog(s,"休職を選択した。7日間の休養を取る。","normal")}
  else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0){s.troubleDays=2;addLog(s,"休職期間が終了した。復職後も重大な問題への対応が続く。","positive")}}
  if(a.work){
   const event=currentEvent(s);
-  const response=chosen?(!automatic&&!manualResponseRequired(s)?" ／ 自動対応：":" ／ 対応：")+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+(responseStress===0?"消耗 0":historyStressLabel(responseStress))+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+"）":"";
+  const response=chosen?(!automatic&&!manualResponseRequired(s)?" ／ 自動対応：":" ／ 対応：")+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:s.lastDecision?.successReason?" 理由："+s.lastDecision.successReason:"")+"（"+(responseStress===0?"消耗 0":historyStressLabel(responseStress))+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+"）":"";
   addLog(s,"今日のイベント："+event[1]+"。"+eventDescription(s,event)+response,s.today.major||s.today.incident?"incident":event[3]<0?"positive":"normal");
  }
  addLog(s,(a.leaveDays?"休職して過ごした":a.id==="rest"?"休日をゆっくり過ごせた":a.label)+"。収支 "+moneyDelta(a.cash)+"／"+historyStressLabel(s.stress-wasStress)+(a.recreation?"（気分転換 "+historyStressLabel(-a.recovery)+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
@@ -2267,15 +2289,17 @@ function render(){
  const available=s.nurses.filter(n=>n.leave===0).length+(inLeave?0:1);
  $("nurseCount").innerHTML=numberLabel(available,"名");
  $("station").textContent=s.stationRisk>=16?"資金難":s.stationRisk>=8?"注意":"安定";$("station").className=s.stationRisk>=8?"bad":"";
- const last=s.lastDecision,failed=!!last?.failureReason;
- // Only an actual adverse branch appears in this compact alert. Successes
- // and deterministic trade-offs remain in the history, not the main screen.
- const showFailure=failed&&!choiceScene&&(!last.automatic||!s.autoEnabled);
- $("outcomePanel").hidden=!showFailure;
- $("outcomeReason").hidden=!showFailure;
- $("outcomeReason").textContent=showFailure?"理由："+last.failureReason:"";
- $("outcomeDetail").textContent=showFailure?stressLabel(last.stress):"";
- $("outcomeDetail").className="outcome-detail "+(last?stressColor(last.stress):"");
+ const last=s.lastDecision,failed=!!last?.failureReason,succeeded=!!last?.successReason;
+ // Manual successes and actual failures share the same compact panel.
+ // Skipped/automatic successes stay in the history to avoid extra clutter.
+ const showOutcome=(failed||succeeded)&&!choiceScene&&(!last.automatic||!s.autoEnabled);
+ $("outcomePanel").hidden=!showOutcome;
+ $("outcomePanel").className="outcome-panel"+(failed?" bad-outcome":"");
+ $("outcomeHeading").textContent=failed?"対応失敗":"対応成功";
+ $("outcomeReason").hidden=!showOutcome;
+ $("outcomeReason").textContent=showOutcome?"理由："+(failed?last.failureReason:last.successReason):"";
+ $("outcomeDetail").textContent=showOutcome?(last.stress===0?"消耗 0":stressLabel(last.stress)):"";
+ $("outcomeDetail").className="outcome-detail "+(showOutcome&&succeeded&&!failed?"good":last?stressColor(last.stress):"");
  $("todayVisits").textContent=inLeave?"休職中":atLimit?"要判断":isWeekend?"休日・訪問なし":"訪問 "+t.visits+"件";
  const card=$("eventCard"),event=currentEvent(s);
 
