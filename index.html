@@ -211,11 +211,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.58 -->
+<!-- v1.59 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendBadEventChance:.65,weekendRecovery:5,failureStressScale:1.5,manualResponseChance:.50,majorManualResponseChance:.80,lowRecoveryMax:8,balance:9,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
+ wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendRecovery:6,failureStressScale:1.5,manualResponseChance:.50,majorManualResponseChance:.80,lowRecoveryMax:8,balance:10,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -355,7 +355,7 @@ const PATIENT_CONTACT=[["お礼を何度も言ってくれた","利用者さん�
 const NURSE_CONTACT=[["先輩が仕事を手伝ってくれた","頼れる先輩の助け","手伝ってくれるんだ、助かる。","こういう先輩はありがたいな。","全員こうなら辞めないのに。"],["細かな指摘が続く","同僚の細かな指摘","あ、そこも指摘されるんだ。","もう少し穏やかに話してほしい。","私のやり方全部ダメなの？"],["愚痴を聞いてくれた","同僚との会話","話を聞いてくれてほっとした。","こういう時間が欲しかったな。","いつも愚痴ばっかりになるね。"],["記録の厳しいチェック","厳しい記録チェック","あ、ここも直すんだね。","先に基準を教えてほしいな。","記録の直しばっかりだよ。"],["新人から質問が続いた","新人の質問","お、今日も熱心だな。","教える時間も確保したいな。","自分の記録が終わらないよ。"],["同僚の機嫌に振り回された","同僚の機嫌","あれ、今日は機嫌悪そうだ。","普通に話したいだけなのに。","毎日顔色を見るの疲れた。"],["黙々と働く同僚","静かな同僚","今日は静かに仕事できそうだ。","こんな空気が続けばな。","余計な人間関係はもういい。"],["さりげなくフォローされた","同僚のフォロー","そこまでやってくれたんだ。","普段から分担できるといいな。","一人で回すのは無理だよ。"],["職員の噂話が始まった","同僚の噂話","あ、また誰かの話だ。","仕事の話がしたいんだけど。","その時間で記録してよ。"],["仕事を急かされた","同僚の急かす声","あ、もう次を急ぐんだね。","自分のペースもあるんだけどな。","私まで急かさないでよ。"],["ベテランが相談に乗ってくれた","先輩との相談","一緒に考えてくれて安心だ。","質問しやすい職場がいいな。","普段は相談する暇もない。"],["定時退勤に嫌な顔","残業を求める空気","え、定時で帰るだけなのに。","普通に帰れるといいのにな。","残業しないと悪者なの？"],["困っていないか聞いてくれた","同僚の声かけ","気づいてくれたんだ、嬉しい。","こういう仲間がいて助かるな。","管理者も気づいてほしいよ。"],["同僚がミスを曖昧にした","同僚の説明不足","あれ、結局どうなったの？","正直に話してほしいな。","こっちまで巻き込まないで。"],["一緒に振り返ってくれた","同僚との振り返り","一緒に考えてくれて心強い。","いつもこう話せたらな。","責めるだけの会は嫌だよ。"],["休憩中も愚痴が止まらない","止まらない愚痴","あ、今日も大変だったんだね。","たまには別の話もしたいな。","休憩くらい休ませてよ。"],["職場の空気が和んだ","同僚の冗談","思わず笑っちゃった。","こんな職場なら働きやすいな。","笑うことさえ久しぶりだよ。"],["頼んだ仕事が進んでいない","同僚の作業の遅れ","あれ、まだ終わってなかった。","間に合うように頼みたいな。","結局私がやるの？"],["訪問件数を比べられた","訪問件数の比較","え、件数を比べるんだ。","看護の中身も見てほしいな。","件数で張り合いたくない。"],["否定せず話を聞いてくれた","同僚の理解","聞いてくれて気が楽になった。","相談できるって大きいな。","普段もこういう職場ならな。"],["予定変更を手伝ってくれた","予定調整の協力","調整してくれたんだ、助かる。","こういう分担はありがたい。","毎回私に任せないでよ。"],["一つずつ指示を求められた","同僚への指示","あ、次も説明が必要なんだね。","教える時間を取ってほしいな。","一人で全部見てられないよ。"],["理不尽な指示に意見してくれた","同僚の声","言ってくれたんだ、嬉しい。","現場の声を聞いてほしいな。","いつも我慢するのは疲れた。"],["仕事を多めに頼まれた","同僚からの頼み事","あ、これも引き受けるのか。","分担をもう少し考えてほしいな。","なんで私ばっかりなの。"],["子育ての事情を理解してくれた","子育てへの理解","分かってくれたんだ、ほっとする。","お互いに助け合いたいな。","お迎えに遅れたくないよ。"],["黙って必要な仕事を済ませてくれた","同僚の気配り","いつの間にか終わってた、助かる。","こういう協力が嬉しいな。","普段は言わないと誰も動かない。"],["予定が知らないうちに変更された","共有されない変更","え、予定が変わってたの？","早めに知らせてほしいな。","また私だけ聞いてない。"],["業務改善を一緒に考えた","同僚との改善の相談","一緒に考えてくれるんだ、嬉しい。","少しずつ変わるといいな。","いつまで同じやり方なの。"],["強い口調で急かされた","同僚の強い口調","わ、そんなに怒らなくても。","落ち着いて話してほしいな。","その言い方、本当に嫌だ。"],["ありがとうと言ってくれた","同僚の感謝","ありがとうって言ってくれた。","ちょっとの言葉で違うんだな。","普段も感謝されたいよ。"],["同僚の転職話を聞いた","同僚の転職話","あ、転職を考えてるんだね。","もう少し働きやすいといいな。","残る人の負担が増えるんだよ。"],["無理せず働く同僚","同僚の働き方","自分のペースを守ってるんだね。","私もそうできたらいいな。","私だけ無理してない？"]];
 const patientContactEvents=patientTypes.map((p,i)=>["利用者・家族",PATIENT_CONTACT[i][0],p[2],p[1]*2,0,"patient"]);
 const nurseContactEvents=nurseTypes.map((n,i)=>["同僚",NURSE_CONTACT[i][0],n[2],n[1]*2,0,"colleague"]);
-const weekendEvents=[["同僚","同僚からありがとうの連絡","以前の分担へのお礼が届いた。短いやり取りで気持ちが軽くなった。",-3,0,"colleague"],["利用者・家族","家族から嬉しい報告","利用者が穏やかに過ごしていると、家族から報告が届いた。",-4,0,"patient"],["同僚","休日の連絡窓口は同僚","休日中の連絡は当番の同僚が担当してくれた。",-3,0,"colleague"],["利用者・家族","休日に訪問予定の確認","家族から次回の訪問予定について確認の連絡が入った。",2,0,"patient"],["同僚","休日に勤務の変更連絡","翌日の勤務予定を変更できないか、連絡が届いた。",4,0,"colleague"],["インシデント","休日に記録の確認依頼","前日の記録の確認を求める連絡が入った。",4,0,"incident"],["同僚","休みなのに業務チャット","翌日の業務調整について何度もメッセージが届いた。",5,0,"colleague"],["同僚","同僚から気遣いの連絡","同僚から『今日はゆっくり休んでね』と短い連絡が届いた。",-3,0,"colleague"]];
+const HOLIDAY_EVENT=["休日","仕事のない休日","仕事の予定も職場からの連絡もなく、ゆっくり休める。",0,0];
 const regularEvents=[
  ["業務","記録時間がない", "訪問が詰まり、記録は帰所してからになりそう。",5],
  ["理不尽","突然の追加訪問", "管理者から定時直前の訪問を頼まれた。",7,1],
@@ -466,19 +466,8 @@ const majorEvents=[
  ["人間関係","根拠のない噂が広まる","仕事ぶりについて事実と異なる噂が広まり、同僚の態度が変わった。",0,0,"colleague"],
  ["人間関係","同僚との信頼関係が崩れる","約束した分担が守られず、経緯を伝えても責められてしまった。",0,0,"colleague"]
 ];
-const majorOffDutyEvents=[
- ["インシデント","休日に重大な報告連絡","休みの日にも報告の確認を求める連絡が続き、気を休められない。",0,0,"incident"],
- ["インシデント","休日の緊急面談連絡","重大な問題について休日にも説明を求められ、予定が崩れてしまった。",0,0,"incident"],
- ["インシデント","休日に問題が再燃","以前のインシデントについて新たな指摘が入り、休日にも連絡が続いた。",0,0,"incident"],
- ["人間関係","休日にも家族から苦情","利用者の家族から厳しい苦情の連絡が繰り返し入り、気持ちが休まらない。",0,0,"patient"],
- ["人間関係","利用者との問題が休日まで続く","利用者の対応を巡る重大な問題で連絡が続き、家族との時間が落ち着かない。",0,0,"patient"],
- ["人間関係","休日の連絡が止まらない","利用者の家族との行き違いについて休日にも連絡を受け続けた。",0,0,"patient"],
- ["人間関係","休日にも責任を問われる","同僚から業務上の問題について厳しいメッセージが何度も届いた。",0,0,"colleague"],
- ["人間関係","同僚の対立が休日に波及","勤務外の時間にも同僚同士の対立に巻き込まれ、休みに集中できない。",0,0,"colleague"],
- ["人間関係","休日の責任転嫁","同僚から一方的に責める連絡が入り、休日も職場の問題を考え続けた。",0,0,"colleague"]
-];
 // Ordinary negative events remain noticeable but no longer spike unrealistically.
-for(const pool of [regularEvents,incidentEvents,patientContactEvents,nurseContactEvents,weekendEvents]){
+for(const pool of [regularEvents,incidentEvents,patientContactEvents,nurseContactEvents]){
  for(const event of pool)if(event[3]>0)event[3]=Math.max(1,Math.round(event[3]*C.badEventScale));
 }
 // A response changes today's stress or the relationship with the colleague involved.
@@ -636,7 +625,7 @@ const patientContactResponse=scene("利用者・家族とのやり取りにど�
 ]);
 function scenarioFor(s){
  const event=currentEvent(s);
- if(!s.today.major&&s.today.offDuty)return null;
+ if(weekend(s.day)||s.today.offDuty)return null;
  if(!s.today.major&&s.today.contact==="patient")return event[3]>0?patientContactResponse:null;
  if(!s.today.major&&s.today.contact==="colleague")return event[3]>0?generalResponses["人間関係"]:null;
  return (s.today.major&&majorResponses[event[5]])||decisions[event[1]]||generalResponses[event[0]]||null;
@@ -731,19 +720,17 @@ function eventIndexWithMood(pool,wantBad){
 function makeDay(s,preserveRecreation=false){
  const active=s.nurses.filter(n=>n.leave===0);
  const target=targetVisitCount(s)+rand(-1,1);
- // Real completed events determine the cooldown; even a weekend call counts.
- const previousMajor=s.latest?.context?.major===true;
- const major=!!(s.troubleDays&&!s.leave&&!s.leaveOffer&&!previousMajor&&rng()<C.majorChance);
- const offDuty=weekend(s.day);
+ // Weekends have no work events, including in the difficulty phase.
+ const offDuty=weekend(s.day),previousMajor=s.latest?.context?.major===true;
+ const major=!!(!offDuty&&s.troubleDays&&!s.leave&&!s.leaveOffer&&!previousMajor&&rng()<C.majorChance);
  let incident=!major&&!offDuty&&rng()<Math.min(.35,.07+Math.max(0,target-C.baselineVisits)*.022+s.stress*.001);
- let contact=null,patient=null,colleague=active.length?pick(active):null,index,event;
+ let contact=null,patient=null,colleague=!offDuty&&active.length?pick(active):null,index,event;
  if(major){
-  const events=offDuty?majorOffDutyEvents:majorEvents;
+  const events=majorEvents;
   index=rand(0,events.length-1);event=events[index];incident=event[0]==="インシデント";
   if(event[5]==="patient"&&s.patients.length)patient=pick(s.patients);
  }else if(offDuty){
-  index=eventIndexWithMood(weekendEvents,rng()<C.weekendBadEventChance);event=weekendEvents[index];incident=event[0]==="インシデント";
-  if(event[5]==="patient"&&s.patients.length)patient=pick(s.patients);
+  index=0;event=HOLIDAY_EVENT;
  }else if(incident){
   index=rand(0,incidentEvents.length-1);event=incidentEvents[index];
  }else{
@@ -764,7 +751,7 @@ function makeDay(s,preserveRecreation=false){
  const majorStress=major?rand(C.majorMin,C.majorMax):0;
  const visits=!offDuty&&s.patients.length?Math.max(1,Math.min(s.patients.length,target+(event[4]||0))):0;
  // A normal workday has no independent stress charge; only the event contributes.
- const base=major?majorStress:event[3],manualResponse=rng()<(major?C.majorManualResponseChance:C.manualResponseChance),defaultResponseRoll=rng();
+ const base=major?majorStress:event[3],manualResponse=!offDuty&&rng()<(major?C.majorManualResponseChance:C.manualResponseChance),defaultResponseRoll=rng();
  return {incident,index,major,offDuty,contact,majorStress,manualResponse,defaultResponseRoll,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,base,recreation:preserveRecreation&&validRecreation(s.today?.recreation,s)?s.today.recreation:drawRecreation(s.today?.recreation,null,s)};
 }
 let state=makeState();
@@ -788,11 +775,14 @@ if(state.balance!==C.balance){
    state.today=makeDay(state,true);
   }else state.today.majorStress=Math.max(C.majorMin,Math.min(C.majorMax,Number.isFinite(state.today.majorStress)?state.today.majorStress:C.majorMin));
  }
- if(weekend(state.day))state.today.visits=0;
  state.balance=C.balance;
 }
 // Preserve existing progress while removing obsolete workload and carry-over charges.
 delete state.follow;delete state.today.follow;delete state.today.workload;
+if(weekend(state.day)){
+ Object.assign(state.today,{offDuty:true,incident:false,major:false,contact:null,index:0,majorStress:0,visits:0,patientId:null,nurseId:null,manualResponse:false});
+ state.pending=null;
+}
 state.today.base=currentEvent(state)[3];
 state.pending=state.pending??null;state.lastDecision=state.lastDecision??null;
 if(state.pending)state.today.manualResponse=true;
@@ -848,14 +838,14 @@ function regularSubject(e){
 }
 function currentEvent(s){
  const t=s.today;
+ if(weekend(s.day)||t.offDuty)return HOLIDAY_EVENT;
  if(!t.major){
-  if(t.offDuty)return weekendEvents[t.index];
   if(t.incident)return incidentEvents[t.index];
   if(t.contact==="patient")return patientContactEvents[t.index];
   if(t.contact==="colleague")return nurseContactEvents[t.index];
   return regularEvents[t.index];
  }
- const e=(t.offDuty?majorOffDutyEvents:majorEvents)[t.index];
+ const e=majorEvents[t.index];
  return [e[0],e[1],e[2],t.majorStress,e[4],e[5]];
 }
 function eventPerson(s,e){
@@ -903,8 +893,9 @@ function manualStressDelta(s,raw){
 }
 function manualAction(s,a){
  const rawBase=a.stress+(a.recreation?a.recovery:0);
- const adjustedBase=manualStressDelta(s,rawBase);
- const recovery=a.recreation?(a.recovery>C.lowRecoveryMax?a.recovery:Math.max(1,adjustedBase-manualStressDelta(s,a.stress))):0;
+ const scaledBase=manualStressDelta(s,rawBase);
+ const adjustedBase=weekend(s.day)?rawBase:scaledBase;
+ const recovery=a.recreation?(a.recovery>C.lowRecoveryMax?a.recovery:Math.max(1,scaledBase-manualStressDelta(s,a.stress))):0;
  const note=a.recreation?"費用 "+yen(a.cost)+"／"+stressLabel(-recovery):a.id==="overtime"?"時短勤務の定時を超えて残業。追加収入 "+yen(C.overtime)+"／"+stressLabel(adjustedBase-manualStressDelta(s,rawBase-C.overtime))+"。":a.note;
  return {...a,rawBase,adjustedBase,stress:adjustedBase-recovery,note,...(a.recreation?{recovery}:{})};
 }
@@ -912,7 +903,7 @@ function actions(s,automatic=false){
  if(s.finished)return [];
  if(s.leave>0)return [{id:"leave",label:"休職の残り"+s.leave+"日を進める",note:"休職中は無給。",cash:-C.cost,stress:-leaveDayRecovery(s.leave),work:false,leaveDays:s.leave}];
  if(s.leaveOffer&&s.stress>=100)return [{id:"requestLeave",label:"7日間休職する",note:"期間中は無給。"+stressLabel(-C.leaveRecovery)+"。",cash:-C.cost,stress:-leaveDayRecovery(C.leaveLength),work:false,leaveDays:C.leaveLength}];
- const t=s.today,workBase=t.base,isWeekend=weekend(s.day),restBase=-C.weekendRecovery+(t.offDuty?currentEvent(s)[3]:0);
+ const t=s.today,workBase=t.base,isWeekend=weekend(s.day),restBase=-C.weekendRecovery;
  const basic=isWeekend?
  [{id:"rest",label:"休日はゆっくり休む",note:"土日は勤務なし。気持ちを整える。",cash:-C.cost,stress:restBase,work:false},
  {id:"overtime",label:"残業する",note:"土日は勤務なし",cash:0,stress:0,work:false,disabled:true,weekendDisabled:true}]:
@@ -965,15 +956,9 @@ function actionStressRange(s,a){
  return stressBounds(possibleResponseDeltas(s,a).map(x=>a.stress+x));
 }
 function eventStressRange(s){
- const event=currentEvent(s),isWeekend=weekend(s.day);
- const a=actions(s).find(a=>a.id===(isWeekend?"rest":"work"));
- // On weekdays the event preview is exactly the regular-hours preview,
- // even while resolving a response after choosing overtime or recreation.
- if(!isWeekend&&a)return actionStressRange(s,a);
- // The weekend event preview excludes the separate natural rest benefit.
- const rawBase=a?.rawBase??(-C.weekendRecovery+event[3]);
- const baseWithoutEvent=manualStressDelta(s,rawBase-event[3]);
- return stressBounds(possibleResponseDeltas(s,a).map(x=>manualStressDelta(s,rawBase)+x-baseWithoutEvent));
+ if(weekend(s.day))return stressBounds([0]);
+ const a=actions(s).find(a=>a.id==="work");
+ return a?actionStressRange(s,a):stressBounds([currentEvent(s)[3]]);
 }
 function normalizeGrowth(s){
  if(!s.skills||typeof s.skills!=="object")s.skills={};
@@ -1753,10 +1738,9 @@ function completedFlavorContext(s,a,chosen){
  const t=s.today;
  let event=null;
  // Only events that actually applied to the completed day count.
- if(a.work||(!a.leaveDays&&t.offDuty)){
+ if(a.work){
   const e=currentEvent(s);
-  if(t.offDuty)event="offDuty";
-  else if(t.major&&["incident","patient","colleague"].includes(e[5]))event=e[5];
+  if(t.major&&["incident","patient","colleague"].includes(e[5]))event=e[5];
   else if(e[0]==="インシデント")event="incident";
   else if(t.contact==="patient")event=e[3]<0?"gratitude":"patient";
   else if(t.contact==="colleague")event=e[3]<0?"support":"colleague";
@@ -1804,11 +1788,27 @@ const STATUS_FLAVORS={
  limit:["体がすっかり疲れてしまった。","もう気持ちが追いつかない。","もう限界だと感じている。"],
  finished:["今日までよく頑張った。","少し肩の荷を下ろしたい。","今は心と体を休ませたい。"]
 };
+const HOLIDAY_FLAVORS=[
+ ["久しぶりにゆっくり眠れた。","休日はこうでなくちゃ。"],
+ ["今日は仕事のことを考えずに過ごせた。","通知のない時間って最高。"],
+ ["朝からのんびりできて、少し元気が戻った。","毎週これでいい。"],
+ ["家族とゆっくりご飯を食べられた。","休みまで仕事はごめんだ。"],
+ ["目覚ましを気にせず休めた。","時間に追われないって幸せ。"],
+ ["久しぶりに肩の力が抜けた。","これが本当の休日だ。"],
+ ["好きなことをする時間が取れた。","仕事の電話がないって素敵。"],
+ ["子どもとゆっくり話せた。","こういう時間を大事にしたい。"],
+ ["何も急がなくていい一日だった。","ただの休みがありがたい。"],
+ ["ソファでのんびり過ごせた。","休日くらい気を抜こう。"],
+ ["温かいコーヒーをゆっくり飲めた。","仕事の日もこうならなあ。"],
+ ["今日くらい、心も体も休ませられた。","仕事は月曜日に考えよう。"]
+];
+function holidayFlavor(s){return HOLIDAY_FLAVORS[((Math.imul(s.day,2654435761)^(Math.imul(s.skills?.nursing||0,2246822519)))>>>0)%HOLIDAY_FLAVORS.length]}
 function stressFlavor(s){
  const band=flavorBand(s.stress),mood=s.stress<=60?0:s.stress<80?1:2;
  if(s.finished)return {band,text:STATUS_FLAVORS.finished[mood]};
  if(s.leaveOffer)return {band,text:STATUS_FLAVORS.limit[mood]};
  if(s.leave>0)return {band,text:STATUS_FLAVORS.leave[mood]};
+ if(weekend(s.day))return {band,text:holidayFlavor(s)[0]};
  const e=currentEvent(s),entry=TODAY_FLAVORS[e[1]];
  const seed=(Math.imul(s.day,2654435761)^Math.imul(s.skills?.nursing||0,2246822519)^Math.imul(s.skills?.tolerance||0,3266489917))>>>0;
  const mixed=(seed^(seed>>>16))>>>0;
@@ -1857,6 +1857,7 @@ function flavorAside(s){
  if(s.finished)return "";
  if(s.leaveOffer)return "なんでここまで頑張ったんだろう。";
  if(s.leave>0)return s.stress<=60?"もっと早く休めたらよかったな。":"またあの職場に戻るのか。";
+ if(weekend(s.day))return holidayFlavor(s)[1];
  const entry=NURSE_ASIDES[currentEvent(s)[1]];
  return entry?entry[s.stress<=60?0:1]:(s.stress<=60?"今日も一件ずつ大切に。":"訪問が終わっても仕事は続く。");
 }
@@ -2203,12 +2204,12 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  }
  if(id==="requestLeave"){s.leaveOffer=false;s.troubleDays=0;s.leave=C.leaveLength-1;s.leaveCount++;addLog(s,"休職を選択した。7日間の休養を取る。","normal")}
  else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0){s.troubleDays=2;addLog(s,"休職期間が終了した。復職後も重大な問題への対応が続く。","positive")}}
- if(a.work||(!a.leaveDays&&s.today.offDuty)){
+ if(a.work){
   const event=currentEvent(s);
   const response=chosen?(!automatic&&!manualResponseRequired(s)?" ／ 自動対応：":" ／ 対応：")+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+(responseStress===0?"消耗 0":historyStressLabel(responseStress))+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+"）":"";
   addLog(s,"今日のイベント："+event[1]+"。"+eventDescription(s,event)+response,s.today.major||s.today.incident?"incident":event[3]<0?"positive":"normal");
  }
- addLog(s,(a.leaveDays?"休職して過ごした":a.label)+"。収支 "+moneyDelta(a.cash)+"／"+historyStressLabel(s.stress-wasStress)+(a.recreation?"（気分転換 "+historyStressLabel(-a.recovery)+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
+ addLog(s,(a.leaveDays?"休職して過ごした":a.id==="rest"?"休日をゆっくり過ごせた":a.label)+"。収支 "+moneyDelta(a.cash)+"／"+historyStressLabel(s.stress-wasStress)+(a.recreation?"（気分転換 "+historyStressLabel(-a.recovery)+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
  s.latest={cash:a.cash,stress:s.stress-wasStress,label:a.label,recovery:a.recreation?a.recovery:0,autoExpense:a.autoExpense||0,context:completedFlavorContext(s,a,chosen)};
  growSkills(s);
  if(s.cash<0)finish(s,"所持金が底をつき、個人の生活が破綻した。");
@@ -2284,6 +2285,9 @@ function render(){
  }else if(inLeave){
   card.className="event-card positive";$("eventType").textContent="休養";$("eventTitle").textContent="今日は仕事から離れる日";
   $("eventText").textContent="少しずつ気持ちを回復する時間。";$("eventImpact").textContent="残り "+s.leave+"日分をまとめて進める";$("eventImpact").className="event-impact good";
+ }else if(isWeekend){
+  card.className="event-card positive";$("eventType").textContent="休養";$("eventTitle").textContent="ゆっくり休める休日";
+  $("eventText").textContent=HOLIDAY_EVENT[2];$("eventImpact").textContent=stressLabel(-C.weekendRecovery);$("eventImpact").className="event-impact event-stress good";
  }else{
   card.className="event-card "+(t.major||t.incident?"incident":event[3]<0?"positive":"");
   const subject=regularSubject(event);
