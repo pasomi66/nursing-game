@@ -221,7 +221,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.66 -->
+<!-- v1.67 -->
 <script>
 "use strict";
 const C={
@@ -950,9 +950,11 @@ function actions(s,automatic=false){
  const list=basic.map(a=>automatic||a.weekendDisabled?a:manualAction(s,a));
  return list.map(a=>({...a,disabled:!!(a.disabled||(a.recreation&&!canAffordRecreation(s,a)))}));
 }
-function responseStressDelta(s,a,raw,automatic=false){
+function responseStressDelta(s,a,raw,automatic=false,failed=false){
  const extra=Math.max(0,raw);
- return automatic?extra:Math.max(0,manualStressDelta(s,a.rawBase+extra)-a.adjustedBase);
+ // A failed response always adds at least one point, even when the
+ // late-game scaling rounds its additional stress down to zero.
+ return automatic?extra:Math.max(failed?1:0,manualStressDelta(s,a.rawBase+extra)-a.adjustedBase);
 }
 function possibleResponseDeltas(s,a){
  const branch=a?.work?scenarioFor(s):null;
@@ -960,10 +962,11 @@ function possibleResponseDeltas(s,a){
  // If there is no manual decision, use one persisted outcome for the preview and the actual action.
  if(!manualResponseRequired(s)){
   const chosen=chooseOutcome(s,0,s.today.defaultResponseRoll);
-  return [responseStressDelta(s,a,chosen.outcome.stress)];
+  return [responseStressDelta(s,a,chosen.outcome.stress,false,!!chosen.failureReason)];
  }
- return branch.options.flatMap(o=>o.bad?[o.good.stress,o.bad.stress]:[o.good.stress])
-  .map(raw=>responseStressDelta(s,a,raw));
+ return branch.options.flatMap(o=>o.bad?
+  [responseStressDelta(s,a,o.good.stress),responseStressDelta(s,a,o.bad.stress,false,true)]:
+  [responseStressDelta(s,a,o.good.stress)]);
 }
 function stressBounds(values){return {min:Math.min(...values),max:Math.max(...values)}}
 function stressLabel(n){return n>0?"消耗 "+n:n<0?"回復 "+Math.abs(n):"変化なし"}
@@ -2230,7 +2233,7 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  const chosen=branch?chooseOutcome(s,selection,automatic||!manualResponseRequired(s)?s.today.defaultResponseRoll:undefined,automatic):null;
  s.pending=null;s.lastDecision=null;s.autoReason="";
  const wasStress=s.stress;
- const responseStress=chosen?responseStressDelta(s,a,chosen.outcome.stress,automatic):0;
+ const responseStress=chosen?responseStressDelta(s,a,chosen.outcome.stress,automatic,!!chosen.failureReason):0;
  s.cash+=a.cash;applyDailyStress(s,a,a.stress+responseStress,automatic);
  if(chosen){
   const {label,outcome,nurse}=chosen;
