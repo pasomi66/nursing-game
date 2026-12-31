@@ -135,25 +135,35 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 .outcome-panel .outcome-detail{font-size:12px!important;font-weight:750;white-space:nowrap}
 #outcomeReason{font-size:14px;font-weight:750;line-height:1.4;margin-top:3px;color:#315e50}
 .bad-outcome #outcomeReason{color:#803e37}
-/* A compact, one-shot celebration: decorative effects never intercept taps. */
-.outcome-panel.success-outcome{position:relative;isolation:isolate;overflow:hidden;border:1px solid #b9d4b5;border-left:4px solid #27a674;background:linear-gradient(112deg,#e6f7d8 0%,#f2fbea 51%,#fff2cb 100%);box-shadow:inset 0 0 0 1px #fff9df,0 2px 8px #438d4922}
+/* A gold-stamped success result, with a brief non-blocking reveal. */
+.outcome-panel.success-outcome{position:relative;isolation:isolate;overflow:hidden;border:1px solid #b08a38;border-radius:12px;padding:7px 11px 8px;background:radial-gradient(ellipse at 24% 0%,#32634a 0%,#194638 40%,#102f2b 100%);box-shadow:inset 0 0 0 2px #f9d47839,0 2px 9px #3d593f35}
 .outcome-panel.success-outcome .failure-head,.outcome-panel.success-outcome #outcomeReason{position:relative;z-index:2}
-.outcome-panel.success-outcome .failure-head h2{font-size:18px;font-weight:900;letter-spacing:.025em;color:#176f4c;text-shadow:0 1px 0 #fff}
-.outcome-panel.success-outcome .outcome-detail{padding:3px 9px;background:#1e805b;color:#fff;border-radius:13px;font-weight:800;box-shadow:0 1px 3px #145e4630}
-.outcome-panel.success-outcome #outcomeReason{color:#244e3e}
-.success-confetti{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
-.success-confetti i{position:absolute;left:var(--left);top:4px;width:5px;height:8px;background:var(--color);border-radius:1px;opacity:0;transform:translateY(-12px)}
-.success-confetti i:nth-child(3n){border-radius:50%;width:6px;height:6px}
+.outcome-panel.success-outcome .failure-head{flex-wrap:nowrap;gap:5px 9px}
+.outcome-panel.success-outcome .failure-head h2{font-size:25px;font-weight:900;letter-spacing:.02em;line-height:1.24;white-space:nowrap;color:#ffdf89;text-shadow:0 2px 0 #142d19,0 0 11px #f9d88240}
+@supports (-webkit-background-clip:text){
+ .outcome-panel.success-outcome .failure-head h2{background:linear-gradient(180deg,#fff6ce 0%,#ffe8a3 32%,#f3c96b 60%,#ffdf91 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 #102b24)}
+}
+.outcome-panel.success-outcome .outcome-detail{flex:none;padding:3px 10px;border:1px solid #ffe4a5;border-radius:7px;background:linear-gradient(160deg,#fff6cd,#e9bb57);color:#24452d;font-size:18px!important;font-weight:900;line-height:1.35;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 #8e6b27,0 0 10px #ffd67040}
+.outcome-panel.success-outcome #outcomeReason{color:#f7f5df;font-size:14px;font-weight:650;margin-top:4px}
+.outcome-panel.success-outcome::before{content:"";position:absolute;z-index:0;inset:-135% -12%;pointer-events:none;background:repeating-conic-gradient(from -10deg at 25% 47%,#fce18e18 0deg 8deg,transparent 8deg 25deg);opacity:.8;mask-image:radial-gradient(ellipse at 25% 47%,#000 0%,transparent 66%)}
+.success-confetti{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.success-confetti i{position:absolute;left:var(--left);top:6px;width:5px;height:9px;background:var(--color);border-radius:1px;opacity:0;transform:translateY(-12px);box-shadow:0 0 5px #ffeb9b50}
+.success-confetti i:nth-child(3n){border-radius:0;width:10px;height:10px;background:#fff4bd;clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%)}
+@media(max-width:360px){.outcome-panel.success-outcome .failure-head h2{font-size:23px}.outcome-panel.success-outcome .outcome-detail{font-size:16px!important;padding-inline:8px}}
 @media(prefers-reduced-motion:no-preference){
- .outcome-panel.success-burst{animation:success-card-pop .65s cubic-bezier(.2,.8,.2,1) both}
- .outcome-panel.success-burst::before{content:"";position:absolute;z-index:1;inset:-40% -65%;pointer-events:none;background:linear-gradient(105deg,transparent 33%,#fff8 44%,#fff 50%,#fff8 56%,transparent 67%);animation:success-sweep .78s ease-out both}
- .success-burst .failure-head h2{animation:success-title-pop .48s cubic-bezier(.16,1.3,.34,1) both;transform-origin:left center}
+ .outcome-panel.success-burst{animation:success-card-pop .82s cubic-bezier(.2,.8,.2,1) both}
+ .outcome-panel.success-burst::before{animation:success-rays 1.1s cubic-bezier(.15,.6,.25,1) both}
+ .outcome-panel.success-burst::after{content:"";position:absolute;z-index:1;inset:-35% -60%;pointer-events:none;background:linear-gradient(112deg,transparent 42%,#ffe6a73d 46%,#fff3cf90 50%,#ffeab840 54%,transparent 58%);animation:success-sweep .82s .14s ease-out both}
+ .success-burst .failure-head h2{animation:success-title-pop .62s cubic-bezier(.16,.94,.32,1) both;transform-origin:left center}
+ .success-burst .outcome-detail{animation:success-value-pop .58s .12s cubic-bezier(.18,.86,.32,1) both}
  .success-burst .success-confetti{display:block}
- .success-burst .success-confetti i{animation:success-confetti-fall .92s cubic-bezier(.15,.5,.4,1) both;animation-delay:var(--delay)}
- @keyframes success-card-pop{0%{transform:scale(.97);box-shadow:0 0 0 3px #eab85766}30%{transform:scale(1.015);box-shadow:0 0 17px 4px #83c95270}100%{transform:scale(1);box-shadow:inset 0 0 0 1px #fff9df,0 2px 8px #438d4922}}
- @keyframes success-title-pop{0%{transform:scale(.84);opacity:.7}65%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
- @keyframes success-sweep{0%{transform:translateX(-55%);opacity:0}20%{opacity:1}100%{transform:translateX(55%);opacity:0}}
- @keyframes success-confetti-fall{0%{opacity:0;transform:translate(0,-10px) rotate(0deg) scale(.6)}12%{opacity:1}65%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),60px) rotate(var(--turn)) scale(.85)}}
+ .success-burst .success-confetti i{animation:success-confetti-fall 1.02s cubic-bezier(.15,.5,.4,1) both;animation-delay:var(--delay)}
+ @keyframes success-card-pop{0%{transform:scale(.975);box-shadow:inset 0 0 0 2px #f9d47839}20%{transform:scale(1.012);box-shadow:inset 0 0 0 2px #ffe7a580,0 0 13px 3px #d7ae5570}100%{transform:scale(1);box-shadow:inset 0 0 0 2px #f9d47839,0 2px 9px #3d593f35}}
+ @keyframes success-title-pop{0%{transform:scale(.91);opacity:.8}36%{transform:scale(1.13);opacity:1}64%{transform:scale(.99)}100%{transform:scale(1);opacity:1}}
+ @keyframes success-value-pop{0%{transform:scale(.86)}48%{transform:scale(1.13);box-shadow:0 2px 0 #8e6b27,0 0 14px #ffde89ad}100%{transform:scale(1)}}
+ @keyframes success-rays{0%{transform:rotate(-12deg) scale(.86);opacity:.15}33%{opacity:1}100%{transform:rotate(8deg) scale(1);opacity:.8}}
+ @keyframes success-sweep{0%{transform:translateX(-62%);opacity:0}20%{opacity:1}100%{transform:translateX(62%);opacity:0}}
+ @keyframes success-confetti-fall{0%{opacity:0;transform:translate(0,8px) rotate(0deg) scale(.4)}18%{opacity:1;transform:translate(calc(var(--dx)*.4),-4px) rotate(30deg) scale(1.1)}60%{opacity:.85}100%{opacity:0;transform:translate(var(--dx),68px) rotate(var(--turn)) scale(.8)}}
 }
 
 .hud-change:empty{display:none}
@@ -234,7 +244,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.63 -->
+<!-- v1.64 -->
 <script>
 "use strict";
 const C={
