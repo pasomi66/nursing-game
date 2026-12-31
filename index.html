@@ -211,11 +211,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.55 -->
+<!-- v1.56 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendBadEventChance:.65,weekendRecovery:5,failureStressScale:1.5,lowRecoveryMax:8,balance:9,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
+ wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendBadEventChance:.65,weekendRecovery:5,failureStressScale:1.5,manualResponseChance:.70,lowRecoveryMax:8,balance:9,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -641,6 +641,8 @@ function scenarioFor(s){
  if(!s.today.major&&s.today.contact==="colleague")return event[3]>0?generalResponses["人間関係"]:null;
  return (s.today.major&&majorResponses[event[5]])||decisions[event[1]]||generalResponses[event[0]]||null;
 }
+// The daily flag is saved: opening a screen, going back, or reloading cannot reroll it.
+function manualResponseRequired(s){return s.today.major||s.today.manualResponse!==false}
 function relationOf(n){return n?.relation||0}
 function chooseOutcome(s,selection){
  const scene=scenarioFor(s),choice=scene?.options[selection];if(!choice)return null;
@@ -762,8 +764,8 @@ function makeDay(s,preserveRecreation=false){
  const majorStress=major?rand(C.majorMin,C.majorMax):0;
  const visits=!offDuty&&s.patients.length?Math.max(1,Math.min(s.patients.length,target+(event[4]||0))):0;
  // A normal workday has no independent stress charge; only the event contributes.
- const base=major?majorStress:event[3];
- return {incident,index,major,offDuty,contact,majorStress,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,base,recreation:preserveRecreation&&validRecreation(s.today?.recreation,s)?s.today.recreation:drawRecreation(s.today?.recreation,null,s)};
+ const base=major?majorStress:event[3],manualResponse=major||rng()<C.manualResponseChance;
+ return {incident,index,major,offDuty,contact,majorStress,manualResponse,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,base,recreation:preserveRecreation&&validRecreation(s.today?.recreation,s)?s.today.recreation:drawRecreation(s.today?.recreation,null,s)};
 }
 let state=makeState();
 try{const raw=localStorage.getItem(KEY);if(raw){const q=JSON.parse(raw);if(q?.version===1&&Number.isSafeInteger(q.day)&&q.day>=1&&Number.isFinite(q.cash)&&Array.isArray(q.nurses)&&Array.isArray(q.patients)&&q.today&&Array.isArray(q.history))state=q}}catch{saveOK=false}
@@ -793,6 +795,8 @@ if(state.balance!==C.balance){
 delete state.follow;delete state.today.follow;delete state.today.workload;
 state.today.base=currentEvent(state)[3];
 state.pending=state.pending??null;state.lastDecision=state.lastDecision??null;
+if(state.pending||state.today.major)state.today.manualResponse=true;
+else if(typeof state.today.manualResponse!=="boolean")state.today.manualResponse=rng()<C.manualResponseChance;
 if(state.lastDecision)delete state.lastDecision.follow;
 delete state.paidLeave;
 // At 100 with no leave in progress, the eligibility result has already been decided.
@@ -927,7 +931,8 @@ function responseStressDelta(s,a,raw,automatic=false){
 function possibleResponseDeltas(s,a){
  const branch=a?.work?scenarioFor(s):null;
  if(!branch)return [0];
- return branch.options.flatMap(o=>o.bad?[o.good.stress,o.bad.stress]:[o.good.stress])
+ const options=manualResponseRequired(s)?branch.options:branch.options.slice(0,1);
+ return options.flatMap(o=>o.bad?[o.good.stress,o.bad.stress]:[o.good.stress])
   .map(raw=>responseStressDelta(s,a,raw));
 }
 function stressBounds(values){return {min:Math.min(...values),max:Math.max(...values)}}
@@ -2175,7 +2180,7 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  const branch=a.work?scenarioFor(s):null;
  if(branch&&selection===undefined){
   s.pending=id;
-  if(automatic){selection=0}
+  if(automatic||!manualResponseRequired(s)){selection=0}
   else{if(s.autoEnabled)pauseAuto(s,"手動で対応を選択中。");save();render();$("story").scrollTop=0;return}
  }
  if(branch&&(s.pending!==id||!Number.isInteger(selection)||!branch.options[selection]))return;
@@ -2195,7 +2200,7 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
  else if(id==="leave"){s.troubleDays=0;s.leave--;if(s.leave===0){s.troubleDays=2;addLog(s,"休職期間が終了した。復職後も重大な問題への対応が続く。","positive")}}
  if(a.work||(!a.leaveDays&&s.today.offDuty)){
   const event=currentEvent(s);
-  const response=chosen?" ／ 対応："+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+(responseStress===0?"消耗 0":historyStressLabel(responseStress))+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+"）":"";
+  const response=chosen?(!automatic&&!manualResponseRequired(s)?" ／ 自動対応：":" ／ 対応：")+chosen.label+"。"+chosen.outcome.text+(chosen.failureReason?" 理由："+chosen.failureReason:"")+"（"+(responseStress===0?"消耗 0":historyStressLabel(responseStress))+(s.lastDecision?.relation?" ／ 関係 "+delta(s.lastDecision.relation):"")+"）":"";
   addLog(s,"今日のイベント："+event[1]+"。"+eventDescription(s,event)+response,s.today.major||s.today.incident?"incident":event[3]<0?"positive":"normal");
  }
  addLog(s,(a.leaveDays?"休職して過ごした":a.label)+"。収支 "+moneyDelta(a.cash)+"／"+historyStressLabel(s.stress-wasStress)+(a.recreation?"（気分転換 "+historyStressLabel(-a.recovery)+"）":"")+(a.autoExpense?"（自動進行中の追加生活費 "+yen(a.autoExpense)+"）":"")+"。",a.stress<0?"positive":"normal");
