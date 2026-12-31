@@ -211,11 +211,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.59 -->
+<!-- v1.60 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendRecovery:6,failureStressScale:1.5,manualResponseChance:.50,majorManualResponseChance:.80,lowRecoveryMax:8,balance:10,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
+ wage:6000,overtime:3000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendRecovery:6,failureStressScale:1.5,manualResponseChance:.50,majorManualResponseChance:.80,lowRecoveryMax:8,balance:10,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -896,7 +896,7 @@ function manualAction(s,a){
  const scaledBase=manualStressDelta(s,rawBase);
  const adjustedBase=weekend(s.day)?rawBase:scaledBase;
  const recovery=a.recreation?(a.recovery>C.lowRecoveryMax?a.recovery:Math.max(1,scaledBase-manualStressDelta(s,a.stress))):0;
- const note=a.recreation?"費用 "+yen(a.cost)+"／"+stressLabel(-recovery):a.id==="overtime"?"時短勤務の定時を超えて残業。追加収入 "+yen(C.overtime)+"／"+stressLabel(adjustedBase-manualStressDelta(s,rawBase-C.overtime))+"。":a.note;
+ const note=a.recreation?"費用 "+yen(a.cost)+"／"+stressLabel(-recovery):a.id==="overtime"?"時短勤務の定時を超えて残業。追加収入 "+yen(C.overtime)+"／"+stressLabel(adjustedBase-manualStressDelta(s,rawBase-C.overtimeStress))+"。":a.note;
  return {...a,rawBase,adjustedBase,stress:adjustedBase-recovery,note,...(a.recreation?{recovery}:{})};
 }
 function actions(s,automatic=false){
