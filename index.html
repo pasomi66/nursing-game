@@ -211,11 +211,11 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.56 -->
+<!-- v1.57 -->
 <script>
 "use strict";
 const C={
- wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendBadEventChance:.65,weekendRecovery:5,failureStressScale:1.5,manualResponseChance:.70,lowRecoveryMax:8,balance:9,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
+ wage:6000,overtime:1000,cost:3500,baselineVisits:10,overtimeStress:12,majorChance:.45,majorMin:15,majorMax:22,badEventScale:.8,badEventChance:.75,postAutoBadEventChance:.80,weekendBadEventChance:.65,weekendRecovery:5,failureStressScale:1.5,manualResponseChance:.50,majorManualResponseChance:.80,lowRecoveryMax:8,balance:9,startCash:30000,startStress:20,leaveLength:7,leaveRecovery:30,leaveChance:.20,autoCashTarget:20000,autoExpenseMax:4500,criticalStress:90,criticalEntryMax:3,criticalEntryScale:7,criticalDeltaScale:4,criticalRecoveryCap:3,criticalIncreaseCap:8
 };
 // Extra spending and stress relief relative to ordinary work or a day off.
 const RECREATION=[
@@ -642,16 +642,16 @@ function scenarioFor(s){
  return (s.today.major&&majorResponses[event[5]])||decisions[event[1]]||generalResponses[event[0]]||null;
 }
 // The daily flag is saved: opening a screen, going back, or reloading cannot reroll it.
-function manualResponseRequired(s){return s.today.major||s.today.manualResponse!==false}
+function manualResponseRequired(s){return s.today.manualResponse!==false}
 function relationOf(n){return n?.relation||0}
-function chooseOutcome(s,selection){
+function chooseOutcome(s,selection,roll){
  const scene=scenarioFor(s),choice=scene?.options[selection];if(!choice)return null;
  const nurse=s.nurses.find(n=>n.id===s.today.nurseId);
  const relation=relationOf(nurse);
  const trait=nurse?nurseTypes[nurse.type][1]:1;
  const adjustment=choice.social?Math.max(-.18,Math.min(.18,-trait*.025+relation*.035)):0;
  const probability=Math.max(.12,Math.min(.94,choice.chance+adjustment));
- const outcome=!choice.bad||rng()<probability?choice.good:choice.bad;
+ const outcome=!choice.bad||(roll??rng())<probability?choice.good:choice.bad;
  // The adverse branch has its own situational explanation. No extra roll.
  const failureReason=outcome===choice.bad?outcome.reason:"";
  return {label:choice.label,outcome,nurse,failureReason};
@@ -764,8 +764,8 @@ function makeDay(s,preserveRecreation=false){
  const majorStress=major?rand(C.majorMin,C.majorMax):0;
  const visits=!offDuty&&s.patients.length?Math.max(1,Math.min(s.patients.length,target+(event[4]||0))):0;
  // A normal workday has no independent stress charge; only the event contributes.
- const base=major?majorStress:event[3],manualResponse=major||rng()<C.manualResponseChance;
- return {incident,index,major,offDuty,contact,majorStress,manualResponse,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,base,recreation:preserveRecreation&&validRecreation(s.today?.recreation,s)?s.today.recreation:drawRecreation(s.today?.recreation,null,s)};
+ const base=major?majorStress:event[3],manualResponse=rng()<(major?C.majorManualResponseChance:C.manualResponseChance),defaultResponseRoll=rng();
+ return {incident,index,major,offDuty,contact,majorStress,manualResponse,defaultResponseRoll,visits,patientId:patient?.id??null,nurseId:colleague?.id??null,base,recreation:preserveRecreation&&validRecreation(s.today?.recreation,s)?s.today.recreation:drawRecreation(s.today?.recreation,null,s)};
 }
 let state=makeState();
 try{const raw=localStorage.getItem(KEY);if(raw){const q=JSON.parse(raw);if(q?.version===1&&Number.isSafeInteger(q.day)&&q.day>=1&&Number.isFinite(q.cash)&&Array.isArray(q.nurses)&&Array.isArray(q.patients)&&q.today&&Array.isArray(q.history))state=q}}catch{saveOK=false}
@@ -795,8 +795,9 @@ if(state.balance!==C.balance){
 delete state.follow;delete state.today.follow;delete state.today.workload;
 state.today.base=currentEvent(state)[3];
 state.pending=state.pending??null;state.lastDecision=state.lastDecision??null;
-if(state.pending||state.today.major)state.today.manualResponse=true;
-else if(typeof state.today.manualResponse!=="boolean")state.today.manualResponse=rng()<C.manualResponseChance;
+if(state.pending)state.today.manualResponse=true;
+else if(typeof state.today.manualResponse!=="boolean")state.today.manualResponse=rng()<(state.today.major?C.majorManualResponseChance:C.manualResponseChance);
+if(!Number.isFinite(state.today.defaultResponseRoll)||state.today.defaultResponseRoll<0||state.today.defaultResponseRoll>=1)state.today.defaultResponseRoll=rng();
 if(state.lastDecision)delete state.lastDecision.follow;
 delete state.paidLeave;
 // At 100 with no leave in progress, the eligibility result has already been decided.
@@ -931,8 +932,12 @@ function responseStressDelta(s,a,raw,automatic=false){
 function possibleResponseDeltas(s,a){
  const branch=a?.work?scenarioFor(s):null;
  if(!branch)return [0];
- const options=manualResponseRequired(s)?branch.options:branch.options.slice(0,1);
- return options.flatMap(o=>o.bad?[o.good.stress,o.bad.stress]:[o.good.stress])
+ // If there is no manual decision, use one persisted outcome for the preview and the actual action.
+ if(!manualResponseRequired(s)){
+  const chosen=chooseOutcome(s,0,s.today.defaultResponseRoll);
+  return [responseStressDelta(s,a,chosen.outcome.stress)];
+ }
+ return branch.options.flatMap(o=>o.bad?[o.good.stress,o.bad.stress]:[o.good.stress])
   .map(raw=>responseStressDelta(s,a,raw));
 }
 function stressBounds(values){return {min:Math.min(...values),max:Math.max(...values)}}
@@ -1914,7 +1919,7 @@ function autoBlocker(s){
  const event=currentEvent(s);
  if(a.work&&s.today.incident&&event[3]>=12&&s.stress>=85)return "重大なインシデント。手動で対応してください。";
  const first=a.work?scenarioFor(s)?.options[0]:null;
- const possible=first?Math.max(first.good.stress,first.bad?.stress??first.good.stress):0;
+ const possible=first?(!manualResponseRequired(s)?chooseOutcome(s,0,s.today.defaultResponseRoll).outcome.stress:Math.max(first.good.stress,first.bad?.stress??first.good.stress)):0;
  if(s.stress+projectedAutoStress(s,a,a.stress+possible)>=100)return "ストレスが限界に達する恐れがあるため停止。";
  return "";
 }
@@ -2184,7 +2189,7 @@ function advanceDay(id,selection,automatic=false,nextAutoAt=0,quiet=false){
   else{if(s.autoEnabled)pauseAuto(s,"手動で対応を選択中。");save();render();$("story").scrollTop=0;return}
  }
  if(branch&&(s.pending!==id||!Number.isInteger(selection)||!branch.options[selection]))return;
- const chosen=branch?chooseOutcome(s,selection):null;
+ const chosen=branch?chooseOutcome(s,selection,manualResponseRequired(s)?undefined:s.today.defaultResponseRoll):null;
  s.pending=null;s.lastDecision=null;s.autoReason="";
  const wasStress=s.stress;
  const responseStress=chosen?responseStressDelta(s,a,chosen.outcome.stress,automatic):0;
