@@ -231,7 +231,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.72 -->
+<!-- v1.73 -->
 <script>
 "use strict";
 const C={
@@ -2126,16 +2126,16 @@ function evolve(s){
 }
 // The title reflects this game's completed calendar days, not the nurse's clinical ability.
 const ENDING_RANKS=[
- {min:2000,title:"もはやインフラ",comment:"同僚は入れ替わった。理不尽とあなたは残った。"},
- {min:1500,title:"最後の頼みの綱",comment:"退職した職員の名前だけで名簿が作れそう。"},
- {min:1000,title:"辞められたら困る人",comment:"千日も在籍。管理者より職場の現実に詳しい。"},
- {min:730,title:"辞めない前提の人",comment:"気づけば新人を迎えるより、見送る方が多い。"},
- {min:500,title:"暗黙の教育係",comment:"『急で悪いけど』を、何度聞いたことか。"},
- {min:365,title:"欠員の穴埋め要員",comment:"一年乗り切った。職場は何ひとつ変わらない。"},
- {min:200,title:"職場の何でも屋",comment:"定時直前の業務用スマホには、もう慣れた。"},
- {min:100,title:"追加訪問の常連",comment:"『あと一件』が一件で終わらないと学んだ。"},
- {min:30,title:"頼みやすい新人",comment:"試されていたのは看護スキルより忍耐力。"},
- {min:0,title:"期待の新人",comment:"入職時の違和感は、だいたい正しかった。"}
+ {min:2000,title:"レジェンドナース",comment:"長い間、本当にお疲れさまでした。あなた自身の暮らしも大切に。"},
+ {min:1500,title:"マスターナース",comment:"利用者さんを支えてきた日々。その優しさを、自分にも向けてください。"},
+ {min:1000,title:"エキスパートナース",comment:"千日もの勤務、お疲れさまでした。今度はゆっくり休んでください。"},
+ {min:730,title:"熟練ナース",comment:"何度も苦しい時期があったと思います。二年間、本当にお疲れさまでした。"},
+ {min:500,title:"ベテランナース",comment:"人手が足りない中、たくさんの訪問をこなしてきましたね。"},
+ {min:365,title:"頼れるナース",comment:"厳しい環境で過ごした一年。ここまで働いた自分をいたわってください。"},
+ {min:200,title:"中堅ナース",comment:"仕事と家庭の両立、思うようにいかない日もありましたね。"},
+ {min:100,title:"一人前のナース",comment:"余裕のない日も、利用者さんの暮らしを支えてきましたね。"},
+ {min:30,title:"駆け出しナース",comment:"気を遣うことの多い毎日、本当にお疲れさまでした。"},
+ {min:0,title:"新人ナース",comment:"慣れない職場での勤務、お疲れさまでした。自分を責めないでください。"}
 ];
 function endingRank(days){return ENDING_RANKS.find(r=>days>=r.min)||ENDING_RANKS[ENDING_RANKS.length-1]}
 const ENDING_COMMENTS={
