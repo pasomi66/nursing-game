@@ -158,19 +158,19 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
 .gameover .record-note{font-size:13px;font-weight:750;text-align:center;margin-top:9px;color:var(--muted)}
 .new-record .record-note{color:#8d621a}
 .new-record .result-metrics>div:last-child{background:#fff5d9;border-color:#dcc386}
-@media(prefers-reduced-motion:no-preference){.new-record .result-metrics>div:last-child{animation:record-pop .45s ease-out}.new-record .record-note{animation:record-pop .45s ease-out}@keyframes record-pop{0%{transform:scale(.96);opacity:.4}65%{transform:scale(1.035)}100%{transform:scale(1);opacity:1}}}
+
 @media(max-height:660px){.result-metrics{margin-top:8px}.result-metrics>div{padding:6px}.result-metrics strong{font-size:24px}}
 
-.gameover .ending-comment{margin-top:8px;padding:6px 8px;border-left:3px solid #ad7667;border-radius:5px;background:#fff8f4;color:#633d36;font-size:14px;font-weight:650;line-height:1.45}
-.gameover .ending-record-comment{font-size:12px;line-height:1.4;color:#73521c;text-align:center;margin-top:3px}
-.gameover .title-award{margin-top:8px;padding:7px 10px;background:#f1f5ff;border:1px solid #b1c4ed;border-left:4px solid #365fbd;border-radius:8px}
-.title-award .award-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
-.title-award .award-label{font-size:11px;font-weight:700;color:#526486;white-space:nowrap}
-.title-award #overRank{font-size:18px;line-height:1.3;font-weight:800;color:#254ca7;overflow-wrap:anywhere}
-.gameover .title-award #overRankComment{font-size:12px;line-height:1.4;color:#33435e;margin-top:2px}
-@media(max-height:660px){.gameover .title-award{margin-top:6px;padding:5px 8px}.title-award #overRank{font-size:16px}}
+/* Result screen: the earned title is the main message. */
+.gameover{background:var(--card);border-color:var(--line)}
+.gameover #overTitle{font-size:12px;font-weight:750;color:var(--red);line-height:1.25}
+.gameover #overDesc{font-size:13px;color:var(--muted);line-height:1.4;margin-top:3px}
+.gameover .title-award{margin-top:12px;padding:14px 10px 13px;background:#f1f5ff;border:1px solid #b1c4ed;border-radius:10px;text-align:center}
+.title-award .award-label{display:block;font-size:12px;font-weight:750;color:#526486}
+.title-award #overRank{display:block;margin-top:3px;font-size:clamp(23px,7.3vw,32px);font-weight:850;line-height:1.25;color:#254ca7;overflow-wrap:anywhere}
+.gameover .title-award #overRankComment{font-size:15px;line-height:1.45;color:#33435e;margin-top:6px}
+@media(max-height:660px){.gameover{padding:10px 12px}.gameover .title-award{margin-top:8px;padding:9px 8px}.gameover .title-award #overRankComment{font-size:13px;margin-top:4px}.gameover .record-note{margin-top:6px}.gameover .retry{margin-top:7px}}
 
-@media(max-height:660px){.gameover{padding:10px 12px}.gameover .ending-comment{margin-top:5px;padding:5px 7px;font-size:13px}.gameover .record-note{margin-top:6px}.gameover .retry{margin-top:7px}}
 </style>
 </head>
 <body>
@@ -188,7 +188,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
  <p class="flavor-line" id="stressFlavor" data-band="1" aria-label="今日の心身の様子"></p>
  <div class="story" id="story" aria-label="今日の出来事">
   <section id="outcomePanel" class="outcome-panel bad-outcome" hidden aria-live="polite"><div class="failure-head"><h2 id="outcomeHeading">対応失敗</h2><span id="outcomeDetail" class="outcome-detail"></span></div><p id="outcomeReason" hidden></p></section>
-  <section id="over" class="gameover" hidden aria-live="polite"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><p id="overComment" class="ending-comment"></p><div class="result-metrics"><div><span>今回の勤続</span><strong id="overDays">0<small>日</small></strong></div><div><span>最高勤続</span><strong id="overBest">0<small>日</small></strong></div></div><div class="title-award"><div class="award-head"><span class="award-label">称号</span><strong id="overRank"></strong></div><p id="overRankComment"></p></div><p class="record-note" id="overRecord"></p><p class="ending-record-comment" id="overRecordComment" hidden></p><button type="button" id="again" class="retry">もう一度（自動開始）</button></section>
+  <section id="over" class="gameover" hidden aria-live="polite"><h2 id="overTitle">ゲームオーバー</h2><p id="overDesc"></p><div class="title-award"><span class="award-label">獲得称号</span><strong id="overRank"></strong><p id="overRankComment"></p></div><div class="result-metrics"><div><span>今回の勤続</span><strong id="overDays">0<small>日</small></strong></div><div><span>最高勤続</span><strong id="overBest">0<small>日</small></strong></div></div><p class="record-note" id="overRecord"></p><button type="button" id="again" class="retry">もう一度（自動開始）</button></section>
   <section id="todayPanel" aria-label="今日の職場">
    <div class="event-card" id="eventCard">
     <div class="event-meta"><span class="event-type" id="eventType"></span><span class="kicker" id="todayVisits"></span></div>
@@ -231,7 +231,7 @@ details{margin-top:10px}details summary{color:var(--teal);padding:8px 0;font-siz
   <div id="resetConfirm" class="reset-confirm" hidden><p>現在の勤務記録を消去します。最高勤続日数は残ります。</p><button type="button" id="resetYes">やり直す</button><button type="button" id="resetNo">キャンセル</button></div>
  </div>
 </dialog>
-<!-- v1.71 -->
+<!-- v1.72 -->
 <script>
 "use strict";
 const C={
@@ -2257,6 +2257,10 @@ function endingKind(s){
  if(reason.includes("退職")&&(reason.includes("再び")||s.leaveCount>0))return "afterLeave";
  return "retire";
 }
+function shortEndingReason(s){
+ const kind=endingKind(s);
+ return kind==="cash"?"所持金がなくなった。":kind==="station"?"ステーションが経営破綻した。":kind==="retire"||kind==="afterLeave"?"ストレスが限界に達し、退職した。":s.reason||"勤務が終了した。";
+}
 function endingComment(s,group=endingKind(s)){
  const list=ENDING_COMMENTS[group]||ENDING_COMMENTS.retire;
  const salt=group==="record"?0x864e12f3:0x45d9f3b;
@@ -2385,7 +2389,7 @@ function render(){
  const last=s.lastDecision,failed=!!last?.failureReason,succeeded=!!last?.successReason;
  // Manual successes and actual failures share the same compact panel.
  // Skipped/automatic successes stay in the history to avoid extra clutter.
- const showOutcome=(failed||succeeded)&&!choiceScene&&(!last.automatic||!s.autoEnabled);
+ const showOutcome=!s.finished&&(failed||succeeded)&&!choiceScene&&(!last.automatic||!s.autoEnabled);
  const panel=$("outcomePanel"),showSuccess=showOutcome&&succeeded&&!failed;
  panel.hidden=!showOutcome;
  panel.className="outcome-panel"+(failed?" bad-outcome":showSuccess?" success-outcome":"");
@@ -2469,13 +2473,10 @@ function render(){
  if(s.finished){
   const newBest=done>s.previousRecord;
   $("over").className="gameover"+(newBest?" new-record":"");
-  $("overDesc").textContent=s.reason;
-  $("overComment").textContent=endingComment(s);
+  $("overDesc").textContent=shortEndingReason(s);
   const achievedRank=endingRank(done);
   $("overRank").textContent=achievedRank.title;
   $("overRankComment").textContent=achievedRank.comment;
-  $("overRecordComment").hidden=!newBest;
-  $("overRecordComment").textContent=newBest?endingComment(s,"record"):"";
   $("overDays").innerHTML=numberLabel(done,"日");
   $("overBest").innerHTML=numberLabel(Math.max(record,done),"日");
   $("overRecord").textContent=(newBest?(s.previousRecord?"最高記録更新！ ＋"+(done-s.previousRecord)+"日":"初記録達成！"):"最高記録更新まであと "+Math.max(1,s.previousRecord-done+1)+"日")+(s.recoveryWins?" ／ 立て直し "+s.recoveryWins+"回":"");
